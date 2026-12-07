@@ -9,7 +9,7 @@ package-mode = false
 python = ">=3.12,<3.14"
 fastapi = ">=0.162,<0.166"
 starlette = "^1.10.0"
-uvicorn = {extras = ["standard"], version = ">=0.37,<0.55"}
+uvicorn = {extras = ["standard"], version = ">=0.37,<0.56"}
 gunicorn = ">=23,<28"
 alembic = "^1.14.1"
 sqlalchemy = {version = "^2.1.6", extras = ["asyncio"]}
@@ -19,7 +19,7 @@ argon2-cffi = "^25.1.0"
 python-dotenv = "^1.0.1"
 pydantic-settings = "^2.7.1"
 email-validator = "^2.2.0"
-httpx = "^0.28.1"
+httpx = ">=0.28.1,<0.30.0"
 psycopg2-binary = "^2.9.6"
 pillow = "^13.0.0"
 odfpy = "^1.4.1"
