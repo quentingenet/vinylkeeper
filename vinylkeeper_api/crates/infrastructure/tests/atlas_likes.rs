@@ -28,7 +28,7 @@ async fn database() -> PgPool {
         lock_timeout_ms: 1000,
     })
     .unwrap();
-    sqlx::query("INSERT INTO roles (name) SELECT 'user' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'user')")
+    sqlx::query("INSERT INTO roles (name) VALUES ('user') ON CONFLICT (name) DO NOTHING")
         .execute(&pool)
         .await
         .unwrap();

@@ -32,8 +32,8 @@ async fn database() -> PgPool {
     })
     .unwrap();
     for statement in [
-        "INSERT INTO roles (name) SELECT 'user' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'user')",
-        "INSERT INTO external_sources (name) SELECT 'discogs' WHERE NOT EXISTS (SELECT 1 FROM external_sources WHERE name = 'discogs')",
+        "INSERT INTO roles (name) VALUES ('user') ON CONFLICT (name) DO NOTHING",
+        "INSERT INTO external_sources (name) VALUES ('discogs') ON CONFLICT (name) DO NOTHING",
     ] {
         sqlx::query(statement).execute(&pool).await.unwrap();
     }

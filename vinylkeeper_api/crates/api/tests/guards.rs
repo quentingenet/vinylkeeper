@@ -50,13 +50,11 @@ async fn member(pool: &PgPool, username: &str, admin: bool, password_hash: &str)
     let uuid = Uuid::new_v4();
     let email = format!("{username}@example.org");
     let role = if admin { "admin" } else { "user" };
-    sqlx::query(
-        "INSERT INTO roles (name) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = $1)",
-    )
-    .bind(role)
-    .execute(pool)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO roles (name) VALUES ($1) ON CONFLICT (name) DO NOTHING")
+        .bind(role)
+        .execute(pool)
+        .await
+        .unwrap();
     let id: i32 = sqlx::query_scalar(
         "INSERT INTO users (user_uuid, username, email, password, role_id, is_accepted_terms, \
              is_active, is_superuser, is_email_confirmed, timezone, number_of_connections, \

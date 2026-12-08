@@ -35,8 +35,7 @@ async fn database(prefix: &str) -> PgPool {
     })
     .unwrap();
     sqlx::query(
-        "INSERT INTO external_sources (name) SELECT 'discogs' \
-         WHERE NOT EXISTS (SELECT 1 FROM external_sources WHERE name = 'discogs')",
+        "INSERT INTO external_sources (name) VALUES ('discogs') ON CONFLICT (name) DO NOTHING",
     )
     .execute(&pool)
     .await

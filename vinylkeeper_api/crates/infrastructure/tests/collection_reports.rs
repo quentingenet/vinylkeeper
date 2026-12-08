@@ -60,12 +60,10 @@ async fn database() -> PgPool {
     })
     .unwrap();
     // A database just migrated has no reference data
-    sqlx::query(
-        "INSERT INTO roles (name) SELECT 'user' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'user')",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO roles (name) VALUES ('user') ON CONFLICT (name) DO NOTHING")
+        .execute(&pool)
+        .await
+        .unwrap();
     pool
 }
 

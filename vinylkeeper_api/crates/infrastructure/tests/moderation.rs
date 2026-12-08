@@ -31,17 +31,19 @@ async fn database() -> PgPool {
     .unwrap();
     // A database just migrated has no reference data
     for statement in [
-        "INSERT INTO roles (name) SELECT 'user' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'user')",
+        "INSERT INTO roles (name) VALUES ('user') ON CONFLICT (name) DO NOTHING",
         "INSERT INTO place_types (name) VALUES ('moderation.test') ON CONFLICT DO NOTHING",
     ] {
         sqlx::query(statement).execute(&pool).await.unwrap();
     }
     for status in ["pending", "approved", "rejected"] {
-        sqlx::query("INSERT INTO moderation_statuses (name) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM moderation_statuses WHERE name = $1)")
-            .bind(status)
-            .execute(&pool)
-            .await
-            .unwrap();
+        sqlx::query(
+            "INSERT INTO moderation_statuses (name) VALUES ($1) ON CONFLICT (name) DO NOTHING",
+        )
+        .bind(status)
+        .execute(&pool)
+        .await
+        .unwrap();
     }
     pool
 }
