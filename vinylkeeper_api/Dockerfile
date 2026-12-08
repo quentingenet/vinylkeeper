@@ -8,6 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ make \
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
+# Embedded in the binary by sqlx::migrate!
+COPY migrations migrations
 
 # The registry and the build folder are cached between builds; the binary is copied out of the
 # cache in the same step
