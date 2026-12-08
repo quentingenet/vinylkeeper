@@ -1,5 +1,5 @@
-# Rust rewrite of the VinylKeeper API, with the same HTTP contract as the FastAPI backend in
-# vinylkeeper_back/, which stays the reference until the switch.
+# The VinylKeeper API, in production since December 2026. It replaced a FastAPI backend and
+# kept its HTTP contract, so the web and mobile apps did not change.
 [workspace]
 resolver = "3"
 members = [
@@ -35,6 +35,8 @@ percent-encoding = "2.3"
 # No TLS: PostgreSQL is reached on the private Docker network, as asyncpg does today
 sqlx = { version = "0.9.1", default-features = false, features = [
     "postgres", "runtime-tokio", "tls-none", "derive", "time", "uuid",
+    # The migrations of vinylkeeper_api/migrations, embedded in the binary by sqlx::migrate!
+    "macros", "migrate",
 ] }
 vinylkeeper-infrastructure = { path = "crates/infrastructure" }
 vinylkeeper-application = { path = "crates/application" }

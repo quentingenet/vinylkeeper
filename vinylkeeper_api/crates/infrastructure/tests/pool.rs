@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
-//! Runs against the PostgreSQL 17 given by TEST_DATABASE_URL, migrated by Alembic
+//! Runs against the PostgreSQL 17 given by TEST_DATABASE_URL, migrated by tools/test_db.sh
 //! (tools/test_db.sh starts one with podman on port 55432).
 
 use std::time::Duration;
@@ -51,11 +51,11 @@ async fn a_slow_query_is_cancelled_by_the_statement_timeout() {
 #[tokio::test]
 async fn the_schema_is_migrated() {
     let pool = pool(&settings(4000)).unwrap();
-    let revision: Option<String> = sqlx::query_scalar("SELECT version_num FROM alembic_version")
-        .fetch_optional(&pool)
+    let applied: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations WHERE success")
+        .fetch_one(&pool)
         .await
-        .unwrap();
-    assert!(revision.is_some(), "run alembic upgrade head first");
+        .expect("run tools/test_db.sh first");
+    assert!(applied > 0, "run tools/test_db.sh first");
 }
 
 #[test]

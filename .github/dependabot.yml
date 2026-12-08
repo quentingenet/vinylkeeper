@@ -3,20 +3,6 @@
 # which may break something, come one by one.
 version: 2
 updates:
-  - package-ecosystem: pip # reads pyproject.toml and poetry.lock
-    directory: /vinylkeeper_back
-    schedule:
-      interval: weekly
-      day: monday
-      time: "06:00"
-      timezone: Europe/Paris
-    open-pull-requests-limit: 5
-    groups:
-      api-minor-and-patch:
-        update-types: [minor, patch]
-    commit-message:
-      prefix: "chore(api)"
-
   - package-ecosystem: cargo # reads Cargo.toml and Cargo.lock of the Rust API
     directory: /vinylkeeper_api
     schedule:

@@ -37,6 +37,7 @@ Usage:
                                    [--refresh-titles] [--refresh-editions-before YYYY-MM-DD]
                                    [--skip-prices]
   vinylkeeper-api refresh-rates
+  vinylkeeper-api migrate          apply the schema migrations (DATABASE_URL only)
 
 enrich-albums:
   --limit N         fetch at most N releases (and N masters, N pressings)
@@ -57,6 +58,7 @@ pub enum Command {
     Serve,
     EnrichAlbums(EnrichArgs),
     RefreshRates,
+    Migrate,
     Help,
 }
 
@@ -79,6 +81,10 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             Some(extra) => Err(format!("refresh-rates takes no argument, got {extra}")),
         },
         "enrich-albums" => parse_enrich(rest).map(Command::EnrichAlbums),
+        "migrate" => match rest.first() {
+            None => Ok(Command::Migrate),
+            Some(extra) => Err(format!("migrate takes no argument, got {extra}")),
+        },
         other => Err(format!("unknown command {other}")),
     }
 }
@@ -285,6 +291,8 @@ mod tests {
     fn no_argument_serves_the_api() {
         assert_eq!(parse(&[]), Ok(Command::Serve));
         assert_eq!(parse(&args("refresh-rates")), Ok(Command::RefreshRates));
+        assert_eq!(parse(&args("migrate")), Ok(Command::Migrate));
+        assert!(parse(&args("migrate now")).is_err());
         assert_eq!(parse(&args("--help")), Ok(Command::Help));
         assert!(parse(&args("refresh-rates now")).is_err());
         assert!(parse(&args("serve")).is_err());

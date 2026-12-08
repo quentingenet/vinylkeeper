@@ -6,6 +6,7 @@ use tracing_subscriber::EnvFilter;
 use vinylkeeper_api::config::Settings;
 use vinylkeeper_api::jobs::{self, Command};
 use vinylkeeper_api::logging::PythonFormat;
+use vinylkeeper_api::migrate::Start;
 use vinylkeeper_api::state::Adapters;
 use vinylkeeper_api::usage_writer::UsageWriter;
 use vinylkeeper_application::discogs_usage::DiscogsUsageService;
@@ -37,12 +38,15 @@ async fn main() -> ExitCode {
         }))
         .init();
 
+    if command == Command::Migrate {
+        return migrate().await;
+    }
     let outcome = match Settings::from_env() {
         Err(error) => Err(error.into()),
         Ok(settings) => match &command {
             Command::EnrichAlbums(args) => jobs::enrich_albums(&settings, args).await,
             Command::RefreshRates => jobs::refresh_rates(&settings).await,
-            Command::Serve | Command::Help => serve(&settings).await,
+            Command::Serve | Command::Help | Command::Migrate => serve(&settings).await,
         },
     };
     match outcome {
@@ -53,6 +57,32 @@ async fn main() -> ExitCode {
         }
         Err(error) => {
             tracing::error!("The job failed: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The schema migrations, with DATABASE_URL only
+async fn migrate() -> ExitCode {
+    let Ok(url) = std::env::var("DATABASE_URL") else {
+        tracing::error!("The migrations need DATABASE_URL");
+        return ExitCode::FAILURE;
+    };
+    match vinylkeeper_api::migrate::run(&url).await {
+        Ok(start) => {
+            match start {
+                Start::FromAlembic => tracing::info!(
+                    "Alembic database at {}: baseline recorded as applied",
+                    vinylkeeper_api::migrate::ALEMBIC_HEAD
+                ),
+                Start::Empty => tracing::info!("Empty database: schema created"),
+                Start::Tracked => {}
+            }
+            tracing::info!("Migrations up to date");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            tracing::error!("The migrations failed: {error}");
             ExitCode::FAILURE
         }
     }

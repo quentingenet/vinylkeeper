@@ -66,7 +66,7 @@ services:
       - TZ=Europe/Paris
       - JWT_KEYS_DIR=/app/keys
       - BIND_ADDR=0.0.0.0:8000
-    # No migration at boot: Alembic stays the source of the schema until sqlx migrate replaces it
+    # No migration at boot: deploy.sh runs `vinylkeeper-api migrate` before starting the new image
     restart: always
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/health"]

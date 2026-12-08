@@ -13,6 +13,7 @@ pub mod jobs;
 mod json;
 mod lax;
 pub mod logging;
+pub mod migrate;
 mod path;
 mod query;
 mod reference;
