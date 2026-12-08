@@ -173,3 +173,5 @@ google-services.json
 
 # Dozzle logins and settings (VPS only)
 vinylkeeper_back/dozzle/
+
+/docs/

@@ -1,0 +1,29 @@
+# Build output
+/target/
+
+# Settings and secrets: passed by the environment, never versioned
+.env
+.env.*
+# The template with placeholders only
+!.env.template.contributors
+*.pem
+*.key
+keys/
+secrets/
+
+# The comparison bench with FastAPI stays on the developer's disk: recorded answers, seeds,
+# fake services and the scripts that run both backends
+/crates/contract-tests/
+/tools/golden.sh
+/tools/shadow.sh
+/tools/servers.sh
+/tools/fake_discogs.py
+/tools/fake_nominatim.py
+/tools/record_fastapi/
+/tools/test_env.sh
+
+# Logins of the log viewer, copied on the server only
+dozzle/
+
+# Covers of the image proxy, cache/images under the working directory by default
+cache/

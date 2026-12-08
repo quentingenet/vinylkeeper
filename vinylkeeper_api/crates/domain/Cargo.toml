@@ -1,0 +1,17 @@
+[package]
+name = "vinylkeeper-domain"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+time.workspace = true
+unicode-normalization.workspace = true
+unicode-general-category.workspace = true
+idna.workspace = true
+regex.workspace = true
+
+[lints]
+workspace = true

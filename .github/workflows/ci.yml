@@ -110,6 +110,53 @@ jobs:
       - run: npx tsc --noEmit -p .
       - run: npm test
 
+  api-rust:
+    name: Rust API (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    # Not needed by deploy-api: the Rust API is not deployed yet and cannot block a deployment
+    defaults:
+      run:
+        working-directory: vinylkeeper_api
+    env:
+      CARGO_TERM_COLOR: always
+      # The service below, with the test values of tools/test_db.sh
+      TEST_DB_EXTERNAL: "1"
+      TEST_DATABASE_URL: postgresql://test:test@127.0.0.1:55432/vinylkeeper_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: vinylkeeper_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d vinylkeeper_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      # The version and components come from rust-toolchain.toml
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vinylkeeper_api
+      # Alembic stays the source of the schema, so the Python backend migrates the database
+      - run: pipx install poetry
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: poetry
+          cache-dependency-path: vinylkeeper_back/poetry.lock
+      - run: poetry install --no-interaction --no-root
+        working-directory: vinylkeeper_back
+      - run: tools/test_db.sh
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
   deploy-api:
     name: Deploy the API on the VPS
     needs: backend

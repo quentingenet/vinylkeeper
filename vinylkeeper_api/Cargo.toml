@@ -1,0 +1,96 @@
+# Rust rewrite of the VinylKeeper API, with the same HTTP contract as the FastAPI backend in
+# vinylkeeper_back/, which stays the reference until the switch.
+[workspace]
+resolver = "3"
+members = [
+    "crates/api",
+    "crates/application",
+    "crates/domain",
+    "crates/infrastructure",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+
+# Versions are set once here; each crate picks what it needs with `workspace = true`
+[workspace.dependencies]
+axum = "0.8.9"
+tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync"] }
+serde = { version = "1.0", features = ["derive"] }
+# preserve_order: objects keep their insertion order, like Python dicts.
+# arbitrary_precision: numbers keep their text, so `1e-05` (Python) and `1e-5` are told apart.
+# raw_value: lets the API write a float exactly as Python writes it.
+# Set for the whole workspace so the tests and the production binary behave the same.
+serde_json = { version = "1.0", features = ["preserve_order", "arbitrary_precision", "raw_value"] }
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# The path router inside axum, used directly to ask whether another path exists: same version
+# as axum's, so that both read route patterns the same way
+matchit = "0.8.4"
+percent-encoding = "2.3"
+# No TLS: PostgreSQL is reached on the private Docker network, as asyncpg does today
+sqlx = { version = "0.9.1", default-features = false, features = [
+    "postgres", "runtime-tokio", "tls-none", "derive", "time", "uuid",
+] }
+vinylkeeper-infrastructure = { path = "crates/infrastructure" }
+vinylkeeper-application = { path = "crates/application" }
+vinylkeeper-domain = { path = "crates/domain" }
+time = { version = "0.3.55", default-features = false, features = ["std", "formatting", "parsing", "macros"] }
+# The local offset of the log lines, with the daylight saving rules of the system time zone
+jiff = "1.1"
+form_urlencoded = "1.2"
+# AWS-LC for RS256: the RSA signature runs in constant time. The pure Rust backend relies on the
+# rsa crate, open to the Marvin timing attack (RUSTSEC-2023-0071, no fix released), and the API
+# signs tokens on demand. AWS-LC builds with the C compiler of the image, no cmake needed.
+jsonwebtoken = { version = "12.0", default-features = false, features = ["use_pem", "aws_lc_rs"] }
+# parallel: the four lanes of the Python parameters on four threads, as argon2-cffi computes them
+argon2 = { version = "0.6.0", features = ["parallel"] }
+uuid = { version = "1.29", features = ["v4"] }
+getrandom = "0.4"
+base64 = "0.23"
+# Email addresses checked as email_validator does: NFC, general categories, IDNA (UTS 46)
+unicode-normalization = "0.1.26"
+unicode-general-category = "1.1"
+idna = "1.1"
+# MX lookups of the deliverability check, through the resolvers of /etc/resolv.conf
+hickory-resolver = { version = "0.26.4", default-features = false, features = ["tokio", "system-config"] }
+# SMTP over implicit TLS, as smtplib.SMTP_SSL sends today
+lettre = { version = "0.11.25", default-features = false, features = [
+    "builder", "smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier",
+] }
+# HTTPS through rustls on AWS-LC (as jsonwebtoken and lettre), the certificates of the system:
+# Nominatim and Discogs are both reached over HTTPS. No HTTP/2, no system proxy.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+# The ODS exports: a zip archive deflated by zlib-rs, nothing else
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# Tests only
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+# Discogs markup of artist profiles, with the patterns of app/utils/discogs_release.py
+regex = "1.13.2"
+# The covers of the image proxy: only the decoders of the formats Discogs serves (Pillow is
+# opened with these three only), JPEG encoded in Rust
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+# Lossy WebP through libwebp, built from its C sources with the compiler of the image: the
+# encoder of the image crate writes lossless WebP only. Same library and settings as Pillow.
+webp = { version = "0.3.1", default-features = false }
+# Names of the cached covers, the same as Python's, so the cache volume is kept at the switch
+sha2 = "0.11.3"
+# The Discogs tokens of the members, encrypted with the Fernet key of Python (DISCOGS_TOKEN_KEY):
+# AES-CBC and HMAC of RustCrypto, no OpenSSL
+fernet = { version = "0.2.2", default-features = false, features = ["rustcrypto"] }
+# ETag of the covers (hashlib.md5 of the bytes sent)
+md-5 = "0.11.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# A failure must be handled or reported, never hidden behind a panic (tests may still unwrap)
+unwrap_used = "deny"
+expect_used = "warn"
