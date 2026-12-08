@@ -1,0 +1,23 @@
+# Secrets: provided at runtime (env_file and volumes in docker-compose.yml), never baked into the image
+.env
+.env.*
+**/.env
+**/.env.*
+keys/
+*.pem
+*.key
+secrets/
+
+# Build output and runtime data
+target/
+cache/
+**/cache/
+dozzle/
+
+# Local tooling, not part of the build
+tools/
+crates/contract-tests/
+
+# Editors
+.vscode/
+.idea/

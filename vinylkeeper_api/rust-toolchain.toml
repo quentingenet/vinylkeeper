@@ -1,0 +1,4 @@
+# Same compiler on every machine and in the CI
+[toolchain]
+channel = "1.99"
+components = ["rustfmt", "clippy"]

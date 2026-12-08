@@ -1,0 +1,128 @@
+# The Rust API with its database and log viewer, in place of vinylkeeper_back/docker-compose.yml.
+# Both stacks use the same container names: stop one before starting the other.
+#
+# .env.production (not versioned) holds every setting: those of the API, the database account
+# (POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB) and the names of the existing volumes
+# (POSTGRES_VOLUME, IMAGE_CACHE_VOLUME). Compose reads it for the volume names only when told:
+#   docker compose --env-file .env.production up -d --build
+# keys/ (not versioned) holds public_key.pem and private_key.pem.
+services:
+  vinylkeeper-db:
+    image: postgres:17
+    container_name: vinylkeeper-db
+    env_file:
+      - .env.production
+    environment:
+      - PGTZ=Europe/Paris
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+    # Parallel queries share memory through /dev/shm (64 MB by default in Docker)
+    shm_size: 256mb
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - vk_network
+    volumes:
+      - vinylkeeper_postgres_db:/var/lib/postgresql/data
+    restart: always
+    healthcheck:
+      # $$: read inside the container, from its env_file
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4G
+
+  vinylkeeper-api:
+    build:
+      context: .
+    container_name: vinylkeeper-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      vinylkeeper-db:
+        condition: service_healthy
+    networks:
+      - vk_network
+    volumes:
+      # Code comes from the image (rebuilt on deploy); only secrets and runtime data are mounted
+      - ./keys:/app/keys:ro
+      - vinylkeeper_image_cache:/app/cache/images
+    env_file:
+      - .env.production
+    environment:
+      - TZ=Europe/Paris
+      - JWT_KEYS_DIR=/app/keys
+      - BIND_ADDR=0.0.0.0:8000
+    # No migration at boot: Alembic stays the source of the schema until sqlx migrate replaces it
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "2.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # Live logs of the Vinyl Keeper containers in a browser, behind NGINX.
+  # Read only: container actions and shell stay off (Dozzle defaults). Login from dozzle/users.yml.
+  dozzle:
+    image: amir20/dozzle:v11.3.5
+    container_name: vinylkeeper-logs
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./dozzle:/data
+    environment:
+      - DOZZLE_AUTH_PROVIDER=simple
+      - DOZZLE_AUTH_TTL=48h
+      - DOZZLE_FILTER=name=vinylkeeper
+      - DOZZLE_NO_ANALYTICS=true
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+networks:
+  vk_network:
+    driver: bridge
+
+# The volumes of the running stack, found by name and never created here: a wrong or missing
+# name stops `docker compose up` instead of starting on an empty database. `down -v` leaves
+# external volumes alone.
+volumes:
+  vinylkeeper_postgres_db:
+    external: true
+    name: ${POSTGRES_VOLUME:?set POSTGRES_VOLUME in .env.production (--env-file) to the database volume of docker volume ls}
+  vinylkeeper_image_cache:
+    external: true
+    name: ${IMAGE_CACHE_VOLUME:?set IMAGE_CACHE_VOLUME in .env.production (--env-file) to the image cache volume of docker volume ls}
