@@ -30,7 +30,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # The path router inside axum, used directly to ask whether another path exists: same version
 # as axum's, so that both read route patterns the same way
-matchit = "0.8.4"
+matchit = "0.9.2"
 percent-encoding = "2.3"
 # No TLS: PostgreSQL is reached on the private Docker network, as asyncpg does today
 sqlx = { version = "0.9.1", default-features = false, features = [
