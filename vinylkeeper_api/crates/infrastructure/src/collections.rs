@@ -413,6 +413,9 @@ impl CollectionRepository for PgCollectionRepository {
     ) -> Result<HashMap<i32, Vec<String>>, AppError> {
         // The draw follows md5 of the album id and the date: stable within a day, so refetching
         // a list does not reshuffle the mosaics. The date is that of the session time zone.
+        // Only covers of the Discogs image CDN, the only ones the proxy serves: an album may keep
+        // the blank placeholder of Discogs (st.discogs.com/.../spacer.gif) as its image, and a
+        // single cover the mosaic cannot show made the whole collection fall back to the default.
         let rows: Vec<(i32, String)> = sqlx::query_as(
             "SELECT collection_id, image_url FROM ( \
                 SELECT collection_id, image_url, row_number() OVER ( \
@@ -424,7 +427,7 @@ impl CollectionRepository for PgCollectionRepository {
                         ca.collection_id, ca.album_id, a.image_url \
                     FROM collection_album ca JOIN albums a ON a.id = ca.album_id \
                     WHERE ca.collection_id = ANY($1) \
-                        AND a.image_url IS NOT NULL AND a.image_url <> '' \
+                        AND a.image_url LIKE 'https://i.discogs.com/%' \
                     ORDER BY ca.collection_id, \
                         coalesce(a.external_master_id, 'release:' || a.id::text), ca.album_id \
                 ) covers \

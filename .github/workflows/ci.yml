@@ -1,5 +1,5 @@
-# Tests of the API and of the web app on every push and pull request, then deployment of the API
-# on the VPS when main changes under vinylkeeper_back/. The web app is deployed by Netlify.
+# Tests of the API and of the web app on every push and pull request, then deployment of the Rust
+# API on the VPS when main changes under vinylkeeper_api/. The web app is deployed by Netlify.
 name: CI
 
 on:
@@ -113,7 +113,7 @@ jobs:
   api-rust:
     name: Rust API (fmt, clippy, tests)
     runs-on: ubuntu-latest
-    # Not needed by deploy-api: the Rust API is not deployed yet and cannot block a deployment
+    # The API in production: deploy-api waits for it
     defaults:
       run:
         working-directory: vinylkeeper_api
@@ -159,7 +159,7 @@ jobs:
 
   deploy-api:
     name: Deploy the API on the VPS
-    needs: backend
+    needs: api-rust
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
@@ -178,11 +178,11 @@ jobs:
           # First push of the branch or history rewritten: deploy to be safe
           if ! git cat-file -e "$before^{commit}" 2>/dev/null; then
             echo "api=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$before" "${{ github.sha }}" | grep -q '^vinylkeeper_back/'; then
+          elif git diff --name-only "$before" "${{ github.sha }}" | grep -q '^vinylkeeper_api/'; then
             echo "api=true" >> "$GITHUB_OUTPUT"
           else
             echo "api=false" >> "$GITHUB_OUTPUT"
-            echo "Only the web app changed: Netlify deploys it, the API stays as it is."
+            echo "The Rust API did not change: the API stays as it is."
           fi
       - name: Deploy over SSH
         if: steps.changes.outputs.api == 'true'

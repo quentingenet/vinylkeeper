@@ -17,6 +17,20 @@ updates:
     commit-message:
       prefix: "chore(api)"
 
+  - package-ecosystem: cargo # reads Cargo.toml and Cargo.lock of the Rust API
+    directory: /vinylkeeper_api
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    groups:
+      rust-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(rust)"
+
   - package-ecosystem: npm
     directory: /vinylkeeper_front
     schedule:

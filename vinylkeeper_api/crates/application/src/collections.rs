@@ -212,7 +212,8 @@ pub trait CollectionRepository: Send + Sync {
         collection_ids: &[i32],
     ) -> impl Future<Output = Result<HashMap<i32, Likes>, AppError>> + Send;
 
-    /// Up to `limit` covers per collection, one per work, in an order drawn anew each day
+    /// Up to `limit` covers of the Discogs image CDN per collection, one per work, in an order
+    /// drawn anew each day
     fn preview_images(
         &self,
         collection_ids: &[i32],

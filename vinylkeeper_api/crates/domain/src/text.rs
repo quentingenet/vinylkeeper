@@ -8,23 +8,25 @@ pub fn is_python_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
-/// Every email address of a text as john@***: the member stays recognisable, the address never
-/// reaches the logs. The pattern of mask_email: `([A-Za-z0-9._%+-]+)@[A-Za-z0-9.-]+`.
+/// Every email address of a text as j***@***: only its first character stays, so the logs
+/// never hold an address nor the name it often carries. Letters and digits of every script count,
+/// so an address with accents is masked too.
 pub fn mask_email(text: &str) -> String {
-    let is_local = |c: char| c.is_ascii_alphanumeric() || "._%+-".contains(c);
-    let is_domain = |c: char| c.is_ascii_alphanumeric() || ".-".contains(c);
+    let is_local = |c: char| c.is_alphanumeric() || "._%+-".contains(c);
+    let is_domain = |c: char| c.is_alphanumeric() || ".-".contains(c);
     let chars: Vec<char> = text.chars().collect();
-    let mut masked = String::with_capacity(text.len());
+    let mut masked: Vec<char> = Vec::with_capacity(chars.len());
     let mut index = 0;
     while index < chars.len() {
         if chars[index] == '@' {
-            let local = masked.chars().rev().take_while(|&c| is_local(c)).count();
+            let local = masked.iter().rev().take_while(|&&c| is_local(c)).count();
             let domain = chars[index + 1..]
                 .iter()
                 .take_while(|&&c| is_domain(c))
                 .count();
             if local > 0 && domain > 0 {
-                masked.push_str("@***");
+                masked.truncate(masked.len() - local + 1);
+                masked.extend("***@***".chars());
                 index += 1 + domain;
                 continue;
             }
@@ -32,7 +34,7 @@ pub fn mask_email(text: &str) -> String {
         masked.push(chars[index]);
         index += 1;
     }
-    masked
+    masked.into_iter().collect()
 }
 
 /// Python's `repr()` of a str, as `!r` writes it in a log line: single quotes, unless the text
@@ -220,14 +222,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn emails_are_masked_like_python() {
+    fn emails_keep_their_first_character_only() {
         assert_eq!(
             mask_email("Email already exists: john.doe@example.org"),
-            "Email already exists: john.doe@***"
+            "Email already exists: j***@***"
         );
-        assert_eq!(mask_email("a@b@c"), "a@***@c");
+        assert_eq!(
+            mask_email("from a@b.org to zoé.martin@exemple.fr, then"),
+            "from a***@*** to z***@***, then"
+        );
+        assert_eq!(mask_email("éloïse@exemple.fr"), "é***@***");
+        assert_eq!(mask_email("a@b@c"), "a***@***@c");
         assert_eq!(mask_email("no @ here, x@ and @y"), "no @ here, x@ and @y");
-        assert_eq!(mask_email("é@example.org"), "é@example.org");
     }
 
     #[test]

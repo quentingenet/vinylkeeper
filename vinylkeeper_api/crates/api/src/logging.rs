@@ -52,7 +52,8 @@ where
         )?;
         let mut message = MessageVisitor(String::new());
         event.record(&mut message);
-        writeln!(writer, "{}", message.0)
+        // Whatever the line quotes (an SMTP error names its recipient), no address leaves
+        writeln!(writer, "{}", mask_email(&message.0))
     }
 }
 
@@ -260,5 +261,35 @@ mod tests {
             out,
             r#"{'collection_id': 3, 'name': "It's", 'ok': True, 'none': None, 'list': [1.5, 'a\nb']}"#
         );
+    }
+
+    /// A writer keeping the lines, for the formatter
+    #[derive(Clone, Default)]
+    struct Lines(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Lines {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn no_line_holds_an_email_address() {
+        let lines = Lines::default();
+        let writer = lines.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .event_format(PythonFormat)
+            .with_writer(move || writer.clone())
+            .finish();
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::error!("Failed to send welcome email: 550 rejected zoe.martin@example.org");
+        });
+        let written = String::from_utf8(lines.0.lock().unwrap().clone()).unwrap();
+        assert!(written.ends_with("550 rejected z***@***\n"), "{written}");
     }
 }
