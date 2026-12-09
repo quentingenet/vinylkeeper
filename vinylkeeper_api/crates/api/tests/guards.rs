@@ -420,3 +420,27 @@ async fn futures_join(
     let (a, b, c, d) = tokio::join!(like(), like(), like(), like());
     [a, b, c, d]
 }
+
+#[tokio::test]
+async fn one_reset_link_per_address_and_per_minute() {
+    let app = common::TestApp::new();
+    let uri = "/api/users/forgot-password";
+    // No account behind this address: the rule is the same, so the answer tells nothing
+    let body = || Some(json!({"email": "guards.reset@example.org"}));
+
+    let first = app.send("POST", uri, &[ORIGIN], body()).await;
+    assert_eq!(first.status, StatusCode::OK);
+
+    let again = app.send("POST", uri, &[ORIGIN], body()).await;
+    assert_eq!(again.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(code(&again), 4290);
+
+    // The same address in capitals is the same address
+    let capitals = Some(json!({"email": "Guards.Reset@Example.org"}));
+    let shouted = app.send("POST", uri, &[ORIGIN], capitals).await;
+    assert_eq!(shouted.status, StatusCode::TOO_MANY_REQUESTS);
+
+    let other = Some(json!({"email": "guards.other@example.org"}));
+    let other = app.send("POST", uri, &[ORIGIN], other).await;
+    assert_eq!(other.status, StatusCode::OK);
+}

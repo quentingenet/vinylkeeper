@@ -5,9 +5,11 @@
 //! A new password bumps token_version: every token issued before is refused from then on, and
 //! a pending email change is cancelled.
 
+use std::collections::HashMap;
 use std::future::Future;
+use std::sync::Mutex;
 
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 use vinylkeeper_domain::user::Member;
 
 use crate::auth::{MemberRepository, TokenRejection};
@@ -51,6 +53,32 @@ pub trait CredentialRepository: Send + Sync {
     fn delete(&self, id: i32) -> impl Future<Output = Result<bool, AppError>> + Send;
 }
 
+/// One reset link per email address and per minute
+pub const RESET_REQUEST_INTERVAL: Duration = Duration::minutes(1);
+
+/// When each email address last asked for a reset link, kept in memory: the API runs as one
+/// process, and a restart only lets one more link through. The same rule applies whether the
+/// account exists or not, so the answer never tells.
+#[derive(Default)]
+pub struct ResetRequests(Mutex<HashMap<String, OffsetDateTime>>);
+
+impl ResetRequests {
+    /// Records the request, or refuses it when the address asked less than a minute ago.
+    /// Entries older than the interval are dropped on the way, so the map stays small.
+    pub fn allow(&self, email: &str, now: OffsetDateTime) -> bool {
+        let mut last = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        last.retain(|_, at| now - *at < RESET_REQUEST_INTERVAL);
+        if last.contains_key(email) {
+            return false;
+        }
+        last.insert(email.to_owned(), now);
+        true
+    }
+}
+
 pub struct CredentialsService<R, P, T, M> {
     members: R,
     passwords: P,
@@ -58,6 +86,7 @@ pub struct CredentialsService<R, P, T, M> {
     mailer: M,
     /// EMAIL_ADMIN, who receives the contact form, in development too
     admin_email: String,
+    reset_requests: ResetRequests,
 }
 
 impl<R, P, T, M> CredentialsService<R, P, T, M>
@@ -74,13 +103,24 @@ where
             tokens,
             mailer,
             admin_email,
+            reset_requests: ResetRequests::default(),
         }
     }
 
     /// The member a reset link goes to, if the email has an account. The link leaves after the
     /// response (send_reset): the time to answer must not tell whether the account exists.
-    pub async fn reset_recipient(&self, email: &str) -> Result<Option<Member>, AppError> {
+    /// A second request for the same address within a minute is refused, account or not.
+    pub async fn reset_recipient(
+        &self,
+        email: &str,
+        now: OffsetDateTime,
+    ) -> Result<Option<Member>, AppError> {
         let email = crate::login::normalize_email(email);
+        if !self.reset_requests.allow(&email, now) {
+            return Err(AppError::QuotaExceeded(
+                "A reset link was sent less than a minute ago: wait before asking for another one",
+            ));
+        }
         Ok(self
             .members
             .find_by_email(&email)
@@ -267,5 +307,35 @@ where
             token_version,
             ..member.clone()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(seconds: i64) -> OffsetDateTime {
+        OffsetDateTime::from_unix_timestamp(1_793_491_200 + seconds).unwrap()
+    }
+
+    #[test]
+    fn one_reset_request_per_address_and_per_minute() {
+        let requests = ResetRequests::default();
+        assert!(requests.allow("zoe@example.org", at(0)));
+        assert!(!requests.allow("zoe@example.org", at(59)));
+        // Another address is not held back
+        assert!(requests.allow("tom@example.org", at(30)));
+        assert!(requests.allow("zoe@example.org", at(60)));
+        assert!(!requests.allow("tom@example.org", at(60)));
+    }
+
+    #[test]
+    fn old_requests_leave_the_map() {
+        let requests = ResetRequests::default();
+        for index in 0..100 {
+            assert!(requests.allow(&format!("member{index}@example.org"), at(0)));
+        }
+        assert!(requests.allow("zoe@example.org", at(61)));
+        assert_eq!(requests.0.lock().unwrap().len(), 1);
     }
 }

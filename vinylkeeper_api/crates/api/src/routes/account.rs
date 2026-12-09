@@ -125,7 +125,11 @@ pub async fn forgot_password(
     JsonBody(request): JsonBody<ForgotPasswordRequest>,
 ) -> Result<Json<MessageResponse>, ApiError> {
     set_actor(mask_email(&request.email));
-    if let Some(member) = state.credentials.reset_recipient(&request.email).await? {
+    if let Some(member) = state
+        .credentials
+        .reset_recipient(&request.email, OffsetDateTime::now_utc())
+        .await?
+    {
         let credentials = state.credentials.clone();
         tokio::spawn(async move {
             credentials

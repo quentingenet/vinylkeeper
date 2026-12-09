@@ -10,10 +10,21 @@ import {
 } from "@mui/material";
 import { Grid } from "@mui/material";
 import { emailValidator } from "@utils/Regex";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { userApiService } from "@services/UserApiService";
 import { colors } from "@styles/colors";
 import { useTranslation } from "react-i18next";
+
+// The API sends one link per address and per minute: once a link is sent the button stays disabled
+// as long, even if the popup is closed and opened again (sessionStorage), and a quick double click
+// sends only one request
+const COOLDOWN_MS = 60_000;
+const COOLDOWN_KEY = "vk_forgot_password_until";
+
+const storedCooldown = (): number => {
+  const until = Number(sessionStorage.getItem(COOLDOWN_KEY));
+  return Number.isFinite(until) && until > Date.now() ? until : 0;
+};
 
 type ForgotPasswordProps = {
   openForgotPassword: boolean;
@@ -35,6 +46,22 @@ export default function ForgotPasswordModal({
   const [messageType, setMessageType] = useState<"success" | "error">(
     "success"
   );
+  const sending = useRef(false);
+  const [cooldownUntil, setCooldownUntil] = useState<number>(storedCooldown);
+  const waiting = cooldownUntil > 0;
+
+  // The button comes back once the minute is over
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setCooldownUntil(0), Math.max(0, cooldownUntil - Date.now()));
+    return () => clearTimeout(timer);
+  }, [waiting, cooldownUntil]);
+
+  const startCooldown = () => {
+    const until = Date.now() + COOLDOWN_MS;
+    sessionStorage.setItem(COOLDOWN_KEY, String(until));
+    setCooldownUntil(until);
+  };
 
   const handleCloseForgotPassword = () => {
     setOpenForgotPassword(false);
@@ -43,17 +70,23 @@ export default function ForgotPasswordModal({
 
   const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
+    if (sending.current || waiting) return;
     if (email.match(emailValidator)) {
+      sending.current = true;
       try {
         setIsLoading(true);
         await userApiService.forgotPassword(email.toLowerCase());
         // Same answer whether the account exists or not: nobody can test who has an account
         setMessage(t("forgot.sent"));
         setMessageType("success");
+        startCooldown();
       } catch (error: unknown) {
         setMessage(error instanceof Error ? error.message : t("forgot.error"));
         setMessageType("error");
+        // Refused because a link left less than a minute ago: the button waits too
+        if (error instanceof Error && error.message === t("forgot.tooMany")) startCooldown();
       } finally {
+        sending.current = false;
         setIsLoading(false);
       }
     } else {
@@ -138,7 +171,7 @@ export default function ForgotPasswordModal({
             <Button
               variant="contained"
               onClick={(e) => { void handleSubmit(e); }}
-              disabled={!email || isLoading}
+              disabled={!email || isLoading || waiting}
               sx={{ mb: 1, mx: 0, opacity: 1, "&.Mui-disabled": { opacity: 0.5 } }}
             >
               {isLoading ? <CircularProgress size={24} /> : t("forgot.submit")}
