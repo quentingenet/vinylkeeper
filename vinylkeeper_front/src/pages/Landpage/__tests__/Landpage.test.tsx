@@ -17,10 +17,10 @@ vi.mock("@components/Landpage/Background", () => ({ default: () => null }));
 
 afterEach(cleanup);
 
-const renderLandpage = (url = "/") =>
+const renderLandpage = (url = "/", state?: unknown) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter initialEntries={[url]}>
+    <MemoryRouter initialEntries={[{ pathname: "/", search: url.slice(1), state }]}>
       <Landpage />
     </MemoryRouter>
     </QueryClientProvider>
@@ -66,6 +66,17 @@ describe("Landpage", () => {
   it("opens the login form from the link of the public Atlas", () => {
     renderLandpage("/?auth=login");
     expect(screen.getByRole("button", { name: "Login" })).toBeInTheDocument();
+  });
+
+  it("confirms the new password after a reset, with the login form open", () => {
+    renderLandpage("/?auth=login", { passwordReset: true });
+    expect(screen.getByText("Your password has been changed. Log in with your new password.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Login" })).toBeInTheDocument();
+  });
+
+  it("says nothing about a password without a reset", () => {
+    renderLandpage("/?auth=login");
+    expect(screen.queryByText(/Your password has been changed/)).not.toBeInTheDocument();
   });
 
   it("offers to just explore the Vinyl Atlas", () => {

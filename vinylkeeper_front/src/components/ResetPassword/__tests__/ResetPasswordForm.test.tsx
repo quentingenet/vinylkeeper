@@ -7,8 +7,10 @@ import ResetPasswordForm from "@components/ResetPassword/ResetPasswordForm";
 
 const api = vi.hoisted(() => ({ resetPassword: vi.fn(), checkResetToken: vi.fn() }));
 const navigate = vi.hoisted(() => vi.fn());
+const session = vi.hoisted(() => ({ setIsUserLoggedIn: vi.fn(), setCurrentUser: vi.fn() }));
 
 vi.mock("@services/UserApiService", () => ({ userApiService: api }));
+vi.mock("@contexts/UserContext", () => ({ useUserContext: () => session }));
 vi.mock("@hooks/useDetectMobile", () => ({ default: () => ({ isMobile: false }) }));
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
@@ -70,7 +72,12 @@ describe("ResetPasswordForm", () => {
     await vi.waitFor(() =>
       expect(api.resetPassword).toHaveBeenCalledWith({ token: "tok-1", new_password: "secret12" })
     );
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+    // Every session was revoked: this one ends here, and the login window opens on the home page
+    await vi.waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/?auth=login", { replace: true, state: { passwordReset: true } })
+    );
+    expect(session.setIsUserLoggedIn).toHaveBeenCalledWith(false);
+    expect(session.setCurrentUser).toHaveBeenCalledWith(null);
   });
 
   it("says when the reset failed", async () => {
@@ -100,7 +107,7 @@ describe("ResetPasswordForm", () => {
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Back to login" }));
-    expect(navigate).toHaveBeenCalledWith("/");
+    expect(navigate).toHaveBeenCalledWith("/?auth=login");
   });
 
   it("keeps the form when the check itself fails (network)", async () => {

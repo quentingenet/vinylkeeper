@@ -73,8 +73,9 @@ const RootContent: React.FC = () => {
   const { isUserLoggedIn } = useUserContext();
   const { pathname } = useLocation();
   // The public Atlas, a shared collection and the terms are pages of the app, shown to visitors: same theme as for members
+  // The reset password page keeps the home page look even for someone signed in on this browser
   const usesAppTheme =
-    isUserLoggedIn ||
+    (isUserLoggedIn && pathname !== EGlobalUrls.RESET_PASSWORD) ||
     pathname === EGlobalUrls.ATLAS ||
     pathname === EGlobalUrls.TERMS ||
     matchPath(EGlobalUrls.SHARED_COLLECTION, pathname) !== null;

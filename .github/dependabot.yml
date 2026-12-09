@@ -43,3 +43,19 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "chore(ci)"
+
+  # Former FastAPI backend, kept for reference only and no longer maintained: every dependency
+  # is ignored, which stops both version and security update pull requests for this folder.
+  - package-ecosystem: pip # reads pyproject.toml and poetry.lock
+    directory: /vinylkeeper_back_legacy_old_api
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+
+  - package-ecosystem: docker
+    directory: /vinylkeeper_back_legacy_old_api
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"

@@ -1,4 +1,4 @@
-# The Rust API with its database and log viewer, in place of vinylkeeper_back/docker-compose.yml.
+# The Rust API with its database and log viewer, in place of vinylkeeper_back_legacy_old_api/docker-compose.yml.
 # Both stacks use the same container names: stop one before starting the other.
 #
 # .env.production (not versioned) holds every setting: those of the API, the database account

@@ -68,6 +68,8 @@ impl FromRequestParts<AppState> for CurrentMember {
                 INVALID_TOKEN_CODE,
                 "No access token provided",
             )
+            // Expected for every visitor who is not signed in, so it stays out of the log.
+            .unlogged()
         })
     }
 }

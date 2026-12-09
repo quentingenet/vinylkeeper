@@ -172,6 +172,6 @@ google-services.json
 !vinylkeeper_front/ios/App/App/Assets.xcassets/**
 
 # Dozzle logins and settings (VPS only)
-vinylkeeper_back/dozzle/
+vinylkeeper_back_legacy_old_api/dozzle/
 
 /docs/

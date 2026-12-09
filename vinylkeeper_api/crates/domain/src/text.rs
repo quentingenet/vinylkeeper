@@ -8,9 +8,9 @@ pub fn is_python_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
 
-/// Every email address of a text as j***@***: only its first character stays, so the logs
-/// never hold an address nor the name it often carries. Letters and digits of every script count,
-/// so an address with accents is masked too.
+/// Every email address of a text as john.doe@***: the part before the @ stays whole and the
+/// domain is masked. Letters and digits of every script count, so an address with accents is
+/// masked too. Usernames never hold an @, so they are left whole.
 pub fn mask_email(text: &str) -> String {
     let is_local = |c: char| c.is_alphanumeric() || "._%+-".contains(c);
     let is_domain = |c: char| c.is_alphanumeric() || ".-".contains(c);
@@ -25,8 +25,7 @@ pub fn mask_email(text: &str) -> String {
                 .take_while(|&&c| is_domain(c))
                 .count();
             if local > 0 && domain > 0 {
-                masked.truncate(masked.len() - local + 1);
-                masked.extend("***@***".chars());
+                masked.extend("@***".chars());
                 index += 1 + domain;
                 continue;
             }
@@ -222,18 +221,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn emails_keep_their_first_character_only() {
+    fn emails_keep_the_part_before_the_at_sign_only() {
         assert_eq!(
             mask_email("Email already exists: john.doe@example.org"),
-            "Email already exists: j***@***"
+            "Email already exists: john.doe@***"
         );
         assert_eq!(
             mask_email("from a@b.org to zoé.martin@exemple.fr, then"),
-            "from a***@*** to z***@***, then"
+            "from a@*** to zoé.martin@***, then"
         );
-        assert_eq!(mask_email("éloïse@exemple.fr"), "é***@***");
-        assert_eq!(mask_email("a@b@c"), "a***@***@c");
+        assert_eq!(mask_email("éloïse@exemple.fr"), "éloïse@***");
+        assert_eq!(mask_email("a@b@c"), "a@***@c");
         assert_eq!(mask_email("no @ here, x@ and @y"), "no @ here, x@ and @y");
+        assert_eq!(mask_email("by dj_kent.42"), "by dj_kent.42");
     }
 
     #[test]

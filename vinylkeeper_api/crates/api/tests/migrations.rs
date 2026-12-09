@@ -43,6 +43,13 @@ async fn table_exists(pool: &PgPool, table: &str) -> bool {
         .unwrap()
 }
 
+async fn count(pool: &PgPool, table: &str) -> i64 {
+    sqlx::query_scalar(AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
 async fn alembic_at(pool: &PgPool, revision: &str) {
     sqlx::query("CREATE TABLE alembic_version (version_num varchar(32) PRIMARY KEY)")
         .execute(pool)
@@ -64,17 +71,43 @@ async fn an_empty_database_gets_the_whole_schema_once() {
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(moods, 7);
+    assert_eq!(moods, 17);
+    assert_eq!(count(&pool, "tag_mood_rules").await, 396);
     assert_eq!(migrate(&pool).await.unwrap(), Start::Tracked);
 }
 
 #[tokio::test]
 async fn an_alembic_database_records_the_baseline_without_running_it() {
     let pool = fresh_database("vk_migrate_alembic").await;
+    // As production was: the schema and the reference data of FastAPI, with a rule edited there
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/20261208000000_baseline.sql"
+    ))
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/20261209000000_reference_data.sql"
+    ))
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE tag_mood_rules SET weight = 1 WHERE tag = 'Modal'")
+        .execute(&pool)
+        .await
+        .unwrap();
     alembic_at(&pool, ALEMBIC_HEAD).await;
     assert_eq!(migrate(&pool).await.unwrap(), Start::FromAlembic);
-    // Recorded, not run: the tables Alembic made are left as they are, here none
-    assert!(!table_exists(&pool, "public.users").await);
+    // The baseline is recorded, not run (its CREATE TABLE would fail here), and the reference
+    // data only adds what is missing: nothing to add, and the edited rule is kept
+    assert_eq!(count(&pool, "moods").await, 17);
+    assert_eq!(count(&pool, "tag_mood_rules").await, 396);
+    let modal: Vec<i16> =
+        sqlx::query_scalar("SELECT weight FROM tag_mood_rules WHERE tag = 'Modal'")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert!(modal.iter().all(|&weight| weight == 1));
     let versions: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations")
         .fetch_all(&pool)
         .await

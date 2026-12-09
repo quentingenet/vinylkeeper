@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { Link as RouterLink, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useLocation, useSearchParams } from "react-router-dom";
 import { AUTH_PARAM, EGlobalUrls, NEXT_PARAM, safeNextPath } from "@utils/GlobalUrls";
 import { usePageMeta } from "@hooks/usePageMeta";
 import styles from "../../styles/pages/Landpage.module.scss";
@@ -34,6 +34,12 @@ export default function Landpage() {
   useEffect(() => {
     if (authParam !== null) setSearchParams({}, { replace: true });
   }, [authParam, setSearchParams]);
+  // Sent by the reset password page once the new password is saved. Read once: the URL is
+  // rewritten just above, which drops this state.
+  const location = useLocation();
+  const [passwordReset, setPasswordReset] = useState<boolean>(
+    () => (location.state as { passwordReset?: boolean } | null)?.passwordReset === true
+  );
   const [openForgotPassword, setOpenForgotPassword] = useState<boolean>(false);
   const [openTermsModal, setOpenTermsModal] = useState<boolean>(false);
   const [openFounderModal, setOpenFounderModal] = useState<boolean>(false);
@@ -141,6 +147,18 @@ export default function Landpage() {
           sx={{ width: "100%" }}
         >
           {errorSnackbar.message}
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={passwordReset}
+        autoHideDuration={8000}
+        onClose={() => setPasswordReset(false)}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        sx={{ zIndex: 9999 }}
+      >
+        <Alert onClose={() => setPasswordReset(false)} severity="success" sx={{ width: "100%" }}>
+          {t("auth:reset.success")}
         </Alert>
       </Snackbar>
     </>

@@ -25,6 +25,8 @@ import {
 } from "@models/IResetPassword";
 import { userApiService } from "@services/UserApiService";
 import { RESET_LINK_UNUSABLE } from "@utils/resetLink";
+import { loginUrl } from "@utils/GlobalUrls";
+import { useUserContext } from "@contexts/UserContext";
 import {
   passwordAtLeast8,
   passwordWithLetter,
@@ -37,21 +39,23 @@ import { useTranslation } from "react-i18next";
 export default function ResetPasswordForm() {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
+  const { setIsUserLoggedIn, setCurrentUser } = useUserContext();
   const { isMobile } = useDetectMobile();
+  // The card of the login and signup windows, so the three forms look alike
   const styleResetPassword = {
     position: "relative",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    margin: "5% auto",
-    // A minimum, not a fixed height: error messages and the strength indicator make the form taller
-    minHeight: isMobile ? "280px" : "300px",
-    width: "300px",
+    margin: "0 auto",
+    boxSizing: "border-box",
+    width: isMobile ? "90dvw" : "24vw",
+    minWidth: isMobile ? "280px" : 350,
+    maxWidth: isMobile ? "400px" : 460,
     bgcolor: colors.textLight,
-    border: "2px solid black",
     borderRadius: "5px",
-    padding: "20px",
+    p: isMobile ? 2 : 4,
     opacity: 0.92,
     boxShadow: 6,
   };
@@ -123,7 +127,13 @@ export default function ResetPasswordForm() {
 
     userApiService
       .resetPassword(resetData)
-      .then(() => navigate("/"))
+      .then(() => {
+        // The API has revoked every session, this one included: the person signs in again with
+        // the new password, from the login window of the home page
+        setIsUserLoggedIn(false);
+        setCurrentUser(null);
+        void navigate(loginUrl(), { replace: true, state: { passwordReset: true } });
+      })
       .catch((error: unknown) => {
         logger.error("Error while resetting password:", error);
         if (error instanceof Error && error.message === RESET_LINK_UNUSABLE) {
@@ -155,20 +165,21 @@ export default function ResetPasswordForm() {
         {linkProblem ? (
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             <Alert severity="warning">{t(linkProblem)}</Alert>
-            <Button variant="contained" onClick={() => void navigate("/")}>
+            <Button variant="contained" onClick={() => void navigate(loginUrl())}>
               {t("reset.backToLogin")}
             </Button>
           </Box>
         ) : (
         <>
-        <Grid container spacing={2}>
-          <Grid>
+        <Grid container spacing={2} sx={{ width: "100%" }}>
+          <Grid sx={{ width: "100%" }}>
             <Controller
               name="password"
               control={control}
               render={({ field }) => (
                 <TextField
                   {...field}
+                  fullWidth
                   label={t("fields.password")}
                   type={showPassword ? "text" : "password"}
                   variant="outlined"
@@ -196,13 +207,14 @@ export default function ResetPasswordForm() {
             <PasswordStrengthIndicator password={password} onLight />
           </Grid>
 
-          <Grid>
+          <Grid sx={{ width: "100%" }}>
             <Controller
               name="passwordBis"
               control={control}
               render={({ field }) => (
                 <TextField
                   {...field}
+                  fullWidth
                   label={t("fields.confirmNewPassword")}
                   type={showPassword ? "text" : "password"}
                   variant="outlined"

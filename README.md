@@ -3,8 +3,8 @@
 [![CI](https://github.com/quentingenet/vinylkeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/quentingenet/vinylkeeper/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 ![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
-![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
-![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
+![Rust](https://img.shields.io/badge/rust-%23000000.svg?style=for-the-badge&logo=rust&logoColor=white)
+![Axum](https://img.shields.io/badge/Axum-6E4A7E?style=for-the-badge)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-119EFF?style=for-the-badge&logo=Capacitor&logoColor=white)
@@ -57,7 +57,7 @@ Responsive web app, and Android and iPhone apps built with Capacitor, with a bar
 
 Genres, styles and years come from Discogs, in the background. Spinning now, the moods and the dashboard never call Discogs at request time; the search and the artist and album pages query Discogs live.
 
-Moods (calm, groovy, laid back, dark...) come from **400+ versioned rules** mapping Discogs styles and genres to moods, kept in [`tag_mood_rules.py`](vinylkeeper_back/app/data/tag_mood_rules.py) and reviewed like code.
+Moods (calm, groovy, laid back, dark...) come from **400+ versioned rules** mapping Discogs styles and genres to moods, stored in the `tag_mood_rules` table. The list is versioned in [`tag_mood_rules.py`](vinylkeeper_back_legacy_old_api/app/data/tag_mood_rules.py) and reviewed like code, and the scoring is a pure function in [`moods.rs`](vinylkeeper_api/crates/domain/src/moods.rs).
 
 **Why no LLM at runtime?** The structured data was already there. Rules are deterministic, explainable and free, and the "Spinning now" queries are indexed SQL running in **under 4 ms** for the largest collection (measured with `EXPLAIN ANALYZE` on production data). No per-user AI cost, no latency, no user data sent to a third party. An LLM remains an optional offline enrichment step, and user or LLM moods would always take precedence over rules (`user` > `llm` > `rule`).
 
@@ -78,15 +78,32 @@ Other details:
 flowchart LR
     Web["React + TypeScript<br/>(web)"] --> API
     App["Android and iOS apps<br/>(Capacitor)"] --> API
-    API["FastAPI<br/>endpoints, services, repositories"] --> DB[("PostgreSQL")]
+    API["Rust API (Axum)<br/>routes, services, repositories"] --> DB[("PostgreSQL")]
     API -- "search, enrichment" --> Discogs["Discogs API"]
-    Cron["Nightly job"] -- "enrich_albums" --> API
+    Cron["Nightly jobs"] -- "enrich-albums, refresh-rates" --> API
 ```
 
-- **Backend**: layered architecture (endpoints, services, repositories) with dependency injection through FastAPI `Depends`, async SQLAlchemy 2 with explicit loading (`lazy="raise"`), Alembic migrations.
+- **Backend**: Rust with [Axum](https://github.com/tokio-rs/axum) and [SQLx](https://github.com/launchbadge/sqlx), in a workspace of four crates whose dependencies point inwards:
+  - [`domain`](vinylkeeper_api/crates/domain): pure business rules (moods, Spinning now, collections), no I/O;
+  - [`application`](vinylkeeper_api/crates/application): the services, written against traits so they are tested with fakes;
+  - [`infrastructure`](vinylkeeper_api/crates/infrastructure): the only layer touching the outside world, with SQLx repositories, the Discogs client, mail and JWT;
+  - [`api`](vinylkeeper_api/crates/api): Axum routes and extractors, session and CSRF checks, logs, and the jobs run from the same binary.
+- **Migrations**: plain SQL files in [`migrations/`](vinylkeeper_api/migrations), applied by `vinylkeeper-api migrate`.
 - **Frontend**: React 19, TypeScript in strict mode, TanStack Query, MUI, custom hooks for data logic.
-- **Quality**: extensive backend and frontend test suites to prevent regressions and bugs: unit, endpoint and real-database integration tests run inside rolled-back transactions on the backend, Vitest and Testing Library on the frontend, plus flake8 and ESLint. GitHub Actions runs all of them on every push, the real-database tests included, on a freshly migrated PostgreSQL.
-- **Deployment**: continuous deployment of the API to a Linux VPS with Docker Compose, migrations applied on container start; the web app is deployed by Netlify.
+- **Quality**: unit tests of the services with fakes, plus real-database tests of the repositories and routes on the backend; Vitest and Testing Library on the frontend. `cargo fmt`, `clippy -D warnings` and ESLint keep the style. GitHub Actions runs all of them on every push, the real-database tests included, on a freshly migrated PostgreSQL.
+- **Deployment**: continuous deployment of the API to a Linux VPS with Docker Compose, migrations applied before the new container starts; the web app is deployed by Netlify.
+
+### From FastAPI to Rust
+
+The API was first written in Python with FastAPI, SQLAlchemy and Alembic. It was rewritten in Rust and went live on **8 December 2026** with no change for users: same routes, same JSON, same cookies and tokens, same database. The web and mobile apps did not change a line.
+
+- **Rewritten route by route**, in slices, keeping the layered design (endpoints, services, repositories).
+- **Checked against the old API**: 1,777 recorded request and response pairs replayed against both backends, then 4,631 real read requests mirrored on a copy of the production data, all with identical answers.
+- **Same database**: the first SQLx migration is the schema Alembic had reached, so production switched over without moving any data, and existing sessions stayed valid.
+- **The nightly jobs** (Discogs enrichment, exchange rates) are now subcommands of the API binary.
+- **What Rust brings here**: types and SQL checked at compile time, one small self-contained binary, and a low memory footprint on a shared VPS.
+
+The Python API is kept for reference in [`vinylkeeper_back_legacy_old_api`](vinylkeeper_back_legacy_old_api). It is no longer maintained or deployed.
 
 ### Continuous integration and deployment
 
@@ -94,7 +111,7 @@ flowchart LR
 flowchart LR
     Push["git push"] --> CI
     subgraph CI["GitHub Actions"]
-        Back["API<br/>flake8, pytest"]
+        Back["Rust API<br/>fmt, clippy, tests"]
         Front["Web app<br/>ESLint, tsc, Vitest"]
     end
     Back -- "green, on main,<br/>API changed" --> Deploy["SSH, forced command"]
@@ -103,7 +120,7 @@ flowchart LR
 ```
 
 - **Every push and pull request** runs the backend and frontend suites in parallel, the real-database tests included, on an empty PostgreSQL migrated first ([workflow](.github/workflows/ci.yml)). A failing API suite blocks the API deployment: production keeps the last version that passed.
-- **The API deploys itself** when `main` changes under `vinylkeeper_back/`: a `git pull`, a Docker rebuild with the Alembic migrations, and a health check that fails the run if the API does not answer.
+- **The API deploys itself** when `main` changes under `vinylkeeper_api/`: a `git pull`, a Docker rebuild, the sqlx migrations, and a health check that fails the run if the API does not answer.
 - **Least privilege**: GitHub holds an SSH key restricted by a forced command on the server. Whatever it asks, it can only run the deployment script: no shell, no tunnel. The server is pinned by its host key, and the script lives outside the repository, so no commit can change what the deployment key is allowed to run.
 - **One deployment at a time**, and a push that only touches the web app leaves the API running.
 - **The iPhone app is built on a macOS runner** ([workflow](.github/workflows/ios-build.yml)) when the app changes on `main`: a build without signing and a launch in the simulator.
@@ -111,7 +128,7 @@ flowchart LR
 ## Getting started
 
 ### Prerequisites
-- [Python](https://www.python.org/) 3.12 and [Poetry](https://python-poetry.org/)
+- [Rust](https://www.rust-lang.org/tools/install), installed with rustup (the version is pinned in [`rust-toolchain.toml`](vinylkeeper_api/rust-toolchain.toml))
 - [Node.js](https://nodejs.org/) and npm
 - [PostgreSQL](https://www.postgresql.org/) 17, for example with [Docker](https://docs.docker.com/)
 - A free [Discogs API token](https://www.discogs.com/settings/developers)
@@ -120,30 +137,32 @@ flowchart LR
 
 ```bash
 git clone https://github.com/quentingenet/vinylkeeper.git
-cd vinylkeeper/vinylkeeper_back
-poetry install
+cd vinylkeeper/vinylkeeper_api
 ```
 
-1. Create `app/.env.development` from [`app/.env.template.contributors`](vinylkeeper_back/app/.env.template.contributors) (database, SMTP, Discogs token...).
+1. Create `.env.development` from [`.env.template.contributors`](vinylkeeper_api/.env.template.contributors) (database, SMTP, Discogs token...). The API reads its settings from the environment only and opens no file.
 2. Generate the RSA key pair used to sign JWTs:
    ```bash
-   mkdir -p app/keys
-   openssl genrsa -out app/keys/private_key.pem 2048
-   openssl rsa -in app/keys/private_key.pem -pubout -out app/keys/public_key.pem
+   mkdir -p keys
+   openssl genrsa -out keys/private_key.pem 2048
+   openssl rsa -in keys/private_key.pem -pubout -out keys/public_key.pem
    ```
-3. Create the database schema and start the API:
+3. Load the settings, create the database schema and start the API:
    ```bash
-   poetry run alembic upgrade head
-   poetry run uvicorn app.main:app --reload --port 8000
+   set -a && . ./.env.development && set +a
+   export JWT_KEYS_DIR=keys
+   cargo run -p vinylkeeper-api -- migrate
+   cargo run -p vinylkeeper-api
    ```
 
-The API runs at **http://localhost:8000**, with interactive docs at **/docs**.
+The API runs at **http://localhost:8000**, and `/health` answers once it is up.
 
 Optional, to fill in Discogs metadata and moods for existing records:
 ```bash
-poetry run python -m app.cli.sync_mood_rules       # load the mood rules
-poetry run python -m app.cli.enrich_albums         # fetch Discogs metadata, then assign moods
-poetry run python -m app.cli.refresh_rates         # today's EUR/USD rate (ECB), for the collection value
+cargo run -p vinylkeeper-api -- enrich-albums --dry-run   # what would be done
+cargo run -p vinylkeeper-api -- enrich-albums             # fetch Discogs metadata, then assign moods
+cargo run -p vinylkeeper-api -- refresh-rates             # today's EUR/USD rate (ECB), for the collection value
+cargo run -p vinylkeeper-api -- --help                    # every subcommand and option
 ```
 
 ### Frontend
@@ -174,19 +193,21 @@ The Xcode project is in [`vinylkeeper_front/ios`](vinylkeeper_front/ios). It nee
 ### Tests
 
 ```bash
-cd vinylkeeper_back && poetry run pytest
+cd vinylkeeper_api && cargo test
 cd vinylkeeper_front && npm run test
 ```
 
-Unit and endpoint tests need no database and no `.env` file: the test settings are set in [`tests/conftest.py`](vinylkeeper_back/tests/conftest.py).
+The unit tests need no database and no settings.
 
-The real-database integration tests run against a PostgreSQL database migrated with `alembic upgrade head`: an empty one, as in the CI, or a local copy of the database. Each test makes its own records inside a transaction rolled back at the end, so nothing is ever written; an empty database only gets the reference data the API inserts at startup. Point them to the database in `vinylkeeper_back/.env.test`, a file ignored by git:
+The real-database tests run against an empty PostgreSQL migrated first, as in the CI. Each test makes its own records under its own names and cleans up after itself. [`tools/test_db.sh`](vinylkeeper_api/tools/test_db.sh) starts a throwaway PostgreSQL 17 with Podman and migrates it:
 
 ```bash
-TEST_DATABASE_URL=postgresql+asyncpg://<user>:<password>@localhost:5432/<database>
+cd vinylkeeper_api
+tools/test_db.sh
+TEST_DATABASE_URL=postgresql://test:test@127.0.0.1:55432/vinylkeeper_test cargo test
 ```
 
-You can also export `TEST_DATABASE_URL` in your shell instead. Without it, the real-database tests are skipped and the other tests still run.
+Without `TEST_DATABASE_URL`, the real-database tests are skipped and the other tests still run.
 
 ## Contributing
 
@@ -194,7 +215,7 @@ Contributions are welcome:
 
 1. Fork the repository.
 2. Create a feature branch from `main` (`git checkout -b feat/amazing-feature`).
-3. Run the tests and linters (`poetry run pytest`, `poetry run flake8 app tests`, `npm run test`, `npm run lint`).
+3. Run the tests and linters (`cargo test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `npm run test`, `npm run lint`).
 4. Open a Pull Request.
 
 ## Credits
@@ -209,4 +230,4 @@ VinylKeeper is released under the [GNU GPL v3](LICENSE). You are free to use, st
 
 ## Author
 
-**Quentin Genet**, full stack developer (React, TypeScript, FastAPI, PostgreSQL).
+**Quentin Genet**, full stack developer (React, TypeScript, Rust, FastAPI, PostgreSQL).

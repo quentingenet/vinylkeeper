@@ -9,7 +9,7 @@ use std::time::Duration;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::{Executor, PgPool};
 
-/// Shown in pg_stat_activity, next to vinylkeeper_back for the Python CLIs
+/// Shown in pg_stat_activity, next to vinylkeeper_back_legacy_old_api for the Python CLIs
 const APPLICATION_NAME: &str = "vinylkeeper_api";
 /// sqlx sets TimeZone to UTC while connecting, which overrides a startup option. The Python
 /// backend uses Europe/Paris, so it is set again on each new connection.

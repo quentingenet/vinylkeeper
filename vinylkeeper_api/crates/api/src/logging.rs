@@ -290,6 +290,9 @@ mod tests {
             tracing::error!("Failed to send welcome email: 550 rejected zoe.martin@example.org");
         });
         let written = String::from_utf8(lines.0.lock().unwrap().clone()).unwrap();
-        assert!(written.ends_with("550 rejected z***@***\n"), "{written}");
+        assert!(
+            written.ends_with("550 rejected zoe.martin@***\n"),
+            "{written}"
+        );
     }
 }
