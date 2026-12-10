@@ -4,16 +4,16 @@
 # a browser, Appetize for instance), a screenshot of the app started in the simulator, and the Podfile.lock.
 name: iOS build
 
-# On main when the app changes (the API alone does not), on an ios-v* tag (to try a branch before it is merged),
-# or by hand once this file is on main
+# Paused: by hand only (Actions tab, iOS build, Run workflow). To run it again on every change of the app,
+# put back under `on:`
+#   push:
+#     branches: [main]
+#     tags: ["ios-v*"]
+#     paths:
+#       - "vinylkeeper_front/**"
+#       - ".github/workflows/ios-build.yml"
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    tags: ["ios-v*"]
-    paths:
-      - "vinylkeeper_front/**"
-      - ".github/workflows/ios-build.yml"
 
 permissions:
   contents: read

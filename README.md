@@ -123,7 +123,7 @@ flowchart LR
 - **The API deploys itself** when `main` changes under `vinylkeeper_api/`: a `git pull`, a Docker rebuild, the sqlx migrations, and a health check that fails the run if the API does not answer.
 - **Least privilege**: GitHub holds an SSH key restricted by a forced command on the server. Whatever it asks, it can only run the deployment script: no shell, no tunnel. The server is pinned by its host key, and the script lives outside the repository, so no commit can change what the deployment key is allowed to run.
 - **One deployment at a time**, and a push that only touches the web app leaves the API running.
-- **The iPhone app is built on a macOS runner** ([workflow](.github/workflows/ios-build.yml)) when the app changes on `main`: a build without signing and a launch in the simulator.
+- **The iPhone app can be built on a macOS runner** ([workflow](.github/workflows/ios-build.yml)), started by hand while the iPhone app is paused: a build without signing and a launch in the simulator.
 
 ## Getting started
 
