@@ -4,4 +4,6 @@
     <string name="title_activity_main">Vinyl Keeper</string>
     <string name="package_name">org.vinylkeeper.app</string>
     <string name="custom_url_scheme">org.vinylkeeper.app</string>
+    <!-- The site may ask Chrome whether this app is installed (getInstalledRelatedApps) -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://vinylkeeper.org\"}}]</string>
 </resources>

@@ -28,6 +28,7 @@ import ContactSection from "@components/Settings/ContactSection";
 import DangerZoneSection from "@components/Settings/DangerZoneSection";
 import CurrencySection from "@components/Settings/CurrencySection";
 import LanguageSection from "@components/Settings/LanguageSection";
+import AndroidAppSection from "@components/Settings/AndroidAppSection";
 
 type SettingsTab = "profile" | "app";
 
@@ -166,6 +167,7 @@ export default function Settings() {
       <>
       <LanguageSection />
       {settingsUser && <CurrencySection currency={settingsUser.preferred_currency ?? "EUR"} />}
+      <AndroidAppSection />
       </>
       )}
       </Box>

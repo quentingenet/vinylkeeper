@@ -56,5 +56,11 @@
   "scanner": {
     "installing": "El escáner se está instalando, inténtalo de nuevo en un momento.",
     "cameraDenied": "Permite que Vinyl Keeper use la cámara en los Ajustes de tu teléfono para escanear un código de barras."
+  },
+  "androidApp": {
+    "title": "Vinyl Keeper para Android",
+    "text": "La app gratuita está en Google Play.",
+    "later": "Más tarde",
+    "install": "Instalar"
   }
 }

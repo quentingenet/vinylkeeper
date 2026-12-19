@@ -68,5 +68,15 @@
     "label": "Separadores das definições",
     "profile": "Perfil",
     "app": "Definições da app"
+  },
+  "androidApp": {
+    "title": "App para Android",
+    "description": "O Vinyl Keeper também é uma app gratuita para Android, com um leitor de códigos de barras para encontrar os teus discos.",
+    "button": "Ver no Google Play"
+  },
+  "rateApp": {
+    "title": "Avaliar a app",
+    "description": "A tua avaliação e o teu comentário no Google Play ajudam outros colecionadores a descobrir o Vinyl Keeper.",
+    "button": "Avaliar no Google Play"
   }
 }

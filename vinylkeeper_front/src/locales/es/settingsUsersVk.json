@@ -68,5 +68,15 @@
     "label": "Pestañas de los ajustes",
     "profile": "Perfil",
     "app": "Ajustes de la app"
+  },
+  "androidApp": {
+    "title": "App para Android",
+    "description": "Vinyl Keeper también es una app gratuita para Android, con un escáner de códigos de barras para encontrar tus discos.",
+    "button": "Ver en Google Play"
+  },
+  "rateApp": {
+    "title": "Valorar la app",
+    "description": "Tu valoración y tu reseña en Google Play ayudan a otros coleccionistas a descubrir Vinyl Keeper.",
+    "button": "Valorar en Google Play"
   }
 }

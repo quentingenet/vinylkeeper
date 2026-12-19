@@ -68,5 +68,15 @@
     "placeholder": "Scrivi DELETE in maiuscolo per eliminare",
     "confirmLabel": "Conferma l'eliminazione",
     "error": "Non è stato possibile eliminare l'account. Riprova."
+  },
+  "androidApp": {
+    "title": "App Android",
+    "description": "Vinyl Keeper è anche un'app Android gratuita, con uno scanner di codici a barre per trovare i tuoi dischi.",
+    "button": "Vedi su Google Play"
+  },
+  "rateApp": {
+    "title": "Valuta l'app",
+    "description": "La tua valutazione e la tua recensione su Google Play aiutano altri collezionisti a scoprire Vinyl Keeper.",
+    "button": "Valuta su Google Play"
   }
 }

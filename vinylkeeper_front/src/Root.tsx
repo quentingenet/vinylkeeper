@@ -30,6 +30,7 @@ import { UserContextProvider, useUserContext } from "@contexts/UserContext";
 import App from "./App";
 import NativeLinkHandler from "@components/Native/NativeLinkHandler";
 import NativeUpdatePrompt from "@components/Native/NativeUpdatePrompt";
+import AndroidAppBanner from "@components/AndroidApp/AndroidAppBanner";
 import MobileThemeLandpageVinylKeeper from "@styles/themes/landpage/MobileThemeLandpageVinylKeeper";
 import DesktopThemeLandpageVinylKeeper from "@styles/themes/landpage/DesktopThemeLandpageVinylKeeper";
 import DesktopThemeAppVinylKeeper from "@styles/themes/app/DesktopThemeAppVinylKeeper";
@@ -99,6 +100,7 @@ const RootContent: React.FC = () => {
     <ThemeProvider theme={theme}>
       <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={dateLocale}>
         <App />
+        <AndroidAppBanner />
       </LocalizationProvider>
     </ThemeProvider>
   );

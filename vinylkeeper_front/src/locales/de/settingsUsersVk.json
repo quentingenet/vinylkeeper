@@ -68,5 +68,15 @@
     "placeholder": "Gib DELETE in Großbuchstaben ein, um zu löschen",
     "confirmLabel": "Löschen bestätigen",
     "error": "Das Konto konnte nicht gelöscht werden. Versuche es erneut."
+  },
+  "androidApp": {
+    "title": "Android-App",
+    "description": "Vinyl Keeper gibt es auch als kostenlose Android-App, mit einem Barcode-Scanner, um deine Platten zu finden.",
+    "button": "Bei Google Play ansehen"
+  },
+  "rateApp": {
+    "title": "App bewerten",
+    "description": "Deine Bewertung und Rezension bei Google Play helfen anderen Sammlern, Vinyl Keeper zu entdecken.",
+    "button": "Bei Google Play bewerten"
   }
 }

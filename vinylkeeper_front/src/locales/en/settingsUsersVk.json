@@ -68,5 +68,15 @@
     "label": "Settings tabs",
     "profile": "Profile",
     "app": "App settings"
+  },
+  "androidApp": {
+    "title": "Android app",
+    "description": "Vinyl Keeper is also a free Android app, with a barcode scanner to find your records.",
+    "button": "See on Google Play"
+  },
+  "rateApp": {
+    "title": "Rate the app",
+    "description": "Your rating and review on Google Play help other collectors discover Vinyl Keeper.",
+    "button": "Rate on Google Play"
   }
 }

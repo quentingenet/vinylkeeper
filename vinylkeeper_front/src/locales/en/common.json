@@ -56,5 +56,11 @@
   "scanner": {
     "installing": "The scanner is being installed, try again in a moment.",
     "cameraDenied": "Allow Vinyl Keeper to use the camera in the Settings of your phone to scan a barcode."
+  },
+  "androidApp": {
+    "title": "Vinyl Keeper for Android",
+    "text": "The free app is on Google Play.",
+    "later": "Later",
+    "install": "Install"
   }
 }

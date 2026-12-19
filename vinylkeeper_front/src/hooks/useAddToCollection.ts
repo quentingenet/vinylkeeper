@@ -19,6 +19,7 @@ import {
   type DuplicatePrompt,
 } from "@components/Records/duplicateLabels";
 import i18n from "@utils/i18n";
+import { recordAddedInApp } from "@utils/appReview";
 
 export interface AlbumStateData {
   state_cover?: VinylStateEnum | null;
@@ -139,6 +140,7 @@ export function useAddToCollection(
         await queryClient.invalidateQueries({ queryKey: queryKeys.ownedPressings(variables.item.external_id) });
       }
       handleMutationSuccess(response.message, response.is_new);
+      if (isAlbum && response.is_new) recordAddedInApp();
     },
     onError: handleMutationError,
   });

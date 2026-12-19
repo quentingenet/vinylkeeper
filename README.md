@@ -12,7 +12,7 @@
 
 **VinylKeeper** is a free and open source app to manage your vinyl collection, share it with a community of collectors, and decide what to put on the turntable tonight.
 
-It is **live in production** at **[vinylkeeper.org](https://vinylkeeper.org/)** on the web. The Android app is in testing on Google Play, and an iPhone app is in progress.
+It is **live in production** at **[vinylkeeper.org](https://vinylkeeper.org/)** on the web, and the **Android app is available on [Google Play](https://play.google.com/store/apps/details?id=org.vinylkeeper.app)**. An iPhone app is in progress.
 
 <p align="center">
   <a href="https://vinylkeeper.org/">
@@ -44,7 +44,7 @@ A community map of record shops, flea markets and vinyl spots. New spots go thro
 Your collection at a glance, an estimate of its value, and what the community added recently.
 
 **📱 Web and mobile**
-Responsive web app, and Android and iPhone apps built with Capacitor, with a barcode scanner to find a record.
+Responsive web app, an Android app [on Google Play](https://play.google.com/store/apps/details?id=org.vinylkeeper.app) and an iPhone app in progress, built with Capacitor, with a barcode scanner to find a record.
 
 <p align="center">
   <img src="vinylkeeper_front/public/vk_preview/preview_vk_1.webp" alt="Dashboard" width="49%">

@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_SPOTIFY_WEB_URL: string;
   readonly VITE_DEEZER_WEB_URL: string;
   readonly VITE_YOUTUBE_MUSIC_URL: string;
+  // Page of the Android app on Google Play; without it the site does not offer the app
+  readonly VITE_PLAY_STORE_URL?: string;
   // Links of the music apps, for the Android app only (.env.mobile)
   readonly VITE_SPOTIFY_MOBILE_URL?: string;
   readonly VITE_DEEZER_MOBILE_URL?: string;
