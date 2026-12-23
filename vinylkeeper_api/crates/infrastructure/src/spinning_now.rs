@@ -1,5 +1,7 @@
-//! The queries of app/repositories/spinning_now_repository.py. The scope ($2) limits them to some
-//! collections of the member, all of them when empty.
+//! The queries of app/repositories/spinning_now_repository.py, and of the community scope added
+//! since. Every query reads its albums from the same source, given by the same parameters:
+//! $1 the member, $2 some of their collections (all of them when empty), $3 the community
+//! instead of the member's own collections, $4 the community without the member's works.
 
 use std::collections::HashMap;
 
@@ -7,24 +9,42 @@ use sqlx::{FromRow, PgPool};
 use vinylkeeper_application::error::AppError;
 use vinylkeeper_application::spinning_now::SpinningNowRepository;
 use vinylkeeper_domain::spinning::{
-    CollectionCount, CollectionRef, EraCount, LabelCount, MoodCount, SpinningAlbum, SpinningFilters,
+    CollectionCount, CollectionRef, EraCount, LabelCount, MoodCount, Shuffle, SpinningAlbum,
+    SpinningFilters, SpinningScope,
 };
 
 use crate::works::work_key;
 
-/// One album per work of the member, the first pressing standing for the work
-macro_rules! member_albums {
+/// One album per work of the source, the first pressing standing for the work. The community
+/// is every public collection, and the album wishes of the members whose wishlist is shown with
+/// them: those with a public collection, as WishlistRepository::has_public_collections.
+macro_rules! source_albums {
     () => {
         concat!(
             "(SELECT DISTINCT ON (",
             work_key!(),
-            ") ca.album_id ",
-            "FROM collection_album ca JOIN collections c ON c.id = ca.collection_id ",
-            "JOIN albums a ON a.id = ca.album_id ",
-            "WHERE c.owner_id = $1 AND (cardinality($2::int4[]) = 0 OR c.id = ANY($2)) ",
+            ") s.album_id ",
+            "FROM (SELECT ca.album_id FROM collection_album ca ",
+            "JOIN collections c ON c.id = ca.collection_id ",
+            "WHERE CASE WHEN $3::bool THEN c.is_public IS TRUE ",
+            "ELSE c.owner_id = $1 AND (cardinality($2::int4[]) = 0 OR c.id = ANY($2)) END ",
+            "UNION ALL SELECT wa.id FROM wishlist w ",
+            "JOIN entity_types et ON et.id = w.entity_type_id AND et.name = 'album' ",
+            "JOIN albums wa ON wa.external_album_id = w.external_id ",
+            "AND wa.external_source_id = w.external_source_id ",
+            "WHERE $3 AND EXISTS (SELECT 1 FROM collections pc ",
+            "WHERE pc.owner_id = w.user_id AND pc.is_public IS TRUE)) s ",
+            "JOIN albums a ON a.id = s.album_id ",
+            "WHERE NOT ($4::bool AND EXISTS (SELECT 1 FROM collection_album oca ",
+            "JOIN collections oc ON oc.id = oca.collection_id JOIN albums oa ON oa.id = oca.album_id ",
+            "WHERE oc.owner_id = $1 AND ",
+            work_key!(oa),
+            " = ",
+            work_key!(),
+            ")) ",
             "ORDER BY ",
             work_key!(),
-            ", ca.album_id) ua",
+            ", s.album_id) ua",
         )
     };
 }
@@ -36,18 +56,23 @@ macro_rules! year {
     };
 }
 
-/// The albums of the member matching the filters: moods $3, decades $4, genres $5
+/// The albums of the source matching the filters: moods $5, decades $6, genres $7
 macro_rules! matching {
     () => {
         concat!(
-            "FROM albums a JOIN ", member_albums!(), " ON ua.album_id = a.id ",
-            "WHERE (cardinality($3::text[]) = 0 OR a.id IN (SELECT am.album_id FROM album_moods am ",
-            "JOIN moods m ON m.id = am.mood_id WHERE m.name = ANY($3))) ",
-            "AND (cardinality($4::int8[]) = 0 OR (", year!(), " IS NOT NULL ",
-            "AND ", year!(), " / 10 * 10 = ANY($4))) ",
-            "AND (cardinality($5::text[]) = 0 OR a.genres && $5)",
+            "FROM albums a JOIN ", source_albums!(), " ON ua.album_id = a.id ",
+            "WHERE (cardinality($5::text[]) = 0 OR a.id IN (SELECT am.album_id FROM album_moods am ",
+            "JOIN moods m ON m.id = am.mood_id WHERE m.name = ANY($5))) ",
+            "AND (cardinality($6::int8[]) = 0 OR (", year!(), " IS NOT NULL ",
+            "AND ", year!(), " / 10 * 10 = ANY($6))) ",
+            "AND (cardinality($7::text[]) = 0 OR a.genres && $7)",
         )
     };
+}
+
+/// The parameters $3 and $4 of the source
+fn community_flags(scope: SpinningScope) -> (bool, bool) {
+    (scope.is_community(), scope.hides_owned())
 }
 
 #[derive(Clone)]
@@ -76,24 +101,40 @@ struct AlbumRow {
 }
 
 impl SpinningNowRepository for PgSpinningNowRepository {
-    async fn count_albums(&self, member_id: i32, scope: &[i32]) -> Result<i64, AppError> {
-        sqlx::query_scalar(concat!("SELECT count(*) FROM ", member_albums!()))
+    async fn count_albums(
+        &self,
+        member_id: i32,
+        scope: SpinningScope,
+        collections: &[i32],
+    ) -> Result<i64, AppError> {
+        let (community, hide_owned) = community_flags(scope);
+        sqlx::query_scalar(concat!("SELECT count(*) FROM ", source_albums!()))
             .bind(member_id)
-            .bind(scope)
+            .bind(collections)
+            .bind(community)
+            .bind(hide_owned)
             .fetch_one(&self.pool)
             .await
             .map_err(AppError::unexpected)
     }
 
-    async fn moods(&self, member_id: i32, scope: &[i32]) -> Result<Vec<MoodCount>, AppError> {
+    async fn moods(
+        &self,
+        member_id: i32,
+        scope: SpinningScope,
+        collections: &[i32],
+    ) -> Result<Vec<MoodCount>, AppError> {
+        let (community, hide_owned) = community_flags(scope);
         let rows: Vec<(String, Option<String>, i64)> = sqlx::query_as(concat!(
             "SELECT m.name, m.description, count(*) FROM ",
-            member_albums!(),
+            source_albums!(),
             " JOIN album_moods am ON am.album_id = ua.album_id JOIN moods m ON m.id = am.mood_id ",
             "GROUP BY m.name, m.description ORDER BY count(*) DESC, m.name",
         ))
         .bind(member_id)
-        .bind(scope)
+        .bind(collections)
+        .bind(community)
+        .bind(hide_owned)
         .fetch_all(&self.pool)
         .await
         .map_err(AppError::unexpected)?;
@@ -107,19 +148,27 @@ impl SpinningNowRepository for PgSpinningNowRepository {
             .collect())
     }
 
-    async fn eras(&self, member_id: i32, scope: &[i32]) -> Result<Vec<EraCount>, AppError> {
+    async fn eras(
+        &self,
+        member_id: i32,
+        scope: SpinningScope,
+        collections: &[i32],
+    ) -> Result<Vec<EraCount>, AppError> {
+        let (community, hide_owned) = community_flags(scope);
         let rows: Vec<(i32, i64)> = sqlx::query_as(concat!(
             "SELECT ",
             year!(),
             " / 10 * 10 AS decade, count(*) FROM ",
-            member_albums!(),
+            source_albums!(),
             " JOIN albums a ON a.id = ua.album_id WHERE ",
             year!(),
             " IS NOT NULL ",
             "GROUP BY decade ORDER BY decade",
         ))
         .bind(member_id)
-        .bind(scope)
+        .bind(collections)
+        .bind(community)
+        .bind(hide_owned)
         .fetch_all(&self.pool)
         .await
         .map_err(AppError::unexpected)?;
@@ -129,16 +178,24 @@ impl SpinningNowRepository for PgSpinningNowRepository {
             .collect())
     }
 
-    async fn genres(&self, member_id: i32, scope: &[i32]) -> Result<Vec<LabelCount>, AppError> {
+    async fn genres(
+        &self,
+        member_id: i32,
+        scope: SpinningScope,
+        collections: &[i32],
+    ) -> Result<Vec<LabelCount>, AppError> {
+        let (community, hide_owned) = community_flags(scope);
         let rows: Vec<(String, i64)> = sqlx::query_as(concat!(
             "SELECT genre.value, count(*) FROM ",
-            member_albums!(),
+            source_albums!(),
             " JOIN albums a ON a.id = ua.album_id ",
             "JOIN unnest(a.genres) AS genre(value) ON genre.value IS NOT NULL ",
             "GROUP BY genre.value ORDER BY count(*) DESC, genre.value",
         ))
         .bind(member_id)
-        .bind(scope)
+        .bind(collections)
+        .bind(community)
+        .bind(hide_owned)
         .fetch_all(&self.pool)
         .await
         .map_err(AppError::unexpected)?;
@@ -169,9 +226,12 @@ impl SpinningNowRepository for PgSpinningNowRepository {
         member_id: i32,
         filters: &SpinningFilters,
     ) -> Result<i64, AppError> {
+        let (community, hide_owned) = community_flags(filters.scope);
         sqlx::query_scalar(concat!("SELECT count(*) ", matching!()))
             .bind(member_id)
-            .bind(scope_of(filters))
+            .bind(chosen_collections(filters))
+            .bind(community)
+            .bind(hide_owned)
             .bind(&filters.moods)
             .bind(&filters.decades)
             .bind(&filters.genres)
@@ -185,19 +245,28 @@ impl SpinningNowRepository for PgSpinningNowRepository {
         member_id: i32,
         filters: &SpinningFilters,
         limit: i64,
+        shuffle: Option<&Shuffle>,
     ) -> Result<Vec<SpinningAlbum>, AppError> {
+        let (community, hide_owned) = community_flags(filters.scope);
+        // Without a seed a new draw each time, as before the pages. With one, the order of the
+        // shuffle: the same for every page, ties broken by id.
         let rows: Vec<AlbumRow> = sqlx::query_as(concat!(
             "SELECT a.id, a.external_album_id, a.external_master_id, a.title, a.artist_name, ",
             "a.image_url, a.original_year, a.release_year, a.genres, a.styles ",
             matching!(),
-            " ORDER BY random() LIMIT $6",
+            " ORDER BY md5(coalesce($10::text, random()::text) || a.id::text), a.id ",
+            "LIMIT $8 OFFSET $9",
         ))
         .bind(member_id)
-        .bind(scope_of(filters))
+        .bind(chosen_collections(filters))
+        .bind(community)
+        .bind(hide_owned)
         .bind(&filters.moods)
         .bind(&filters.decades)
         .bind(&filters.genres)
         .bind(limit)
+        .bind(shuffle.map_or(0, |shuffle| shuffle.offset(limit)))
+        .bind(shuffle.map(Shuffle::seed))
         .fetch_all(&self.pool)
         .await
         .map_err(AppError::unexpected)?;
@@ -273,7 +342,7 @@ impl PgSpinningNowRepository {
 }
 
 /// The collections of the filters, already checked to fit in int4
-fn scope_of(filters: &SpinningFilters) -> Vec<i32> {
+fn chosen_collections(filters: &SpinningFilters) -> Vec<i32> {
     filters
         .collection_ids
         .iter()

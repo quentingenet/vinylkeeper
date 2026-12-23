@@ -5,6 +5,7 @@ import {
   Chip,
   Fade,
   Backdrop,
+  Button,
   IconButton,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
@@ -56,6 +57,8 @@ interface PlaybackModalProps {
   /** Wishlist owner: a wanted pressing goes into a collection, or leaves the wishlist */
   onMoveWanted?: (pressing: WishlistPressing) => void;
   onRemoveWanted?: (pressing: WishlistPressing) => void;
+  /** A record the user does not have yet (Spinning now, community): offers to add it */
+  onAdd?: () => void;
 }
 
 export default function PlaybackModal({
@@ -67,6 +70,7 @@ export default function PlaybackModal({
   onRemovePressing,
   onMoveWanted,
   onRemoveWanted,
+  onAdd,
 }: PlaybackModalProps) {
   const { t } = useTranslation("records");
   const { isMobile } = useDetectMobile();
@@ -189,6 +193,11 @@ export default function PlaybackModal({
                     <Typography variant="h6" sx={{ fontWeight: "bold", color: "primary.main", mb: 1 }}>
                       {item.title}
                     </Typography>
+                    {onAdd && (
+                      <Button variant="contained" size="small" onClick={onAdd}>
+                        {t("playback.addThis")}
+                      </Button>
+                    )}
                   </Box>
                 </Box>
 

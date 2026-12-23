@@ -25,5 +25,15 @@
   "play": "Ouvir {{title}}",
   "playBy": "Ouvir {{title}} de {{artist}}",
   "inCollections": "Em {{names}}",
-  "results_many": "{{shown}} de {{count}} discos, escolhidos ao acaso."
+  "results_many": "{{shown}} de {{count}} discos, escolhidos ao acaso.",
+  "scope": {
+    "label": "De onde vêm os discos",
+    "mine_one": "A minha coleção",
+    "mine_other": "As minhas coleções",
+    "mine_many": "As minhas coleções",
+    "community": "De toda a comunidade"
+  },
+  "hideOwned": "Ocultar os que já tenho",
+  "communityIntro": "Discos tirados das coleções públicas e das listas de desejos da comunidade.",
+  "communityEmpty": "A comunidade ainda não tem discos para sugerir."
 }

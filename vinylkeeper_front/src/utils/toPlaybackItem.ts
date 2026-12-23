@@ -45,8 +45,9 @@ export function spinningNowAlbumToPlaybackItem(album: SpinningNowAlbum): Playbac
     artist: album.artist_name ?? album.title?.split(" - ")[0] ?? "",
     image_url: album.image_url ?? undefined,
     itemType: "album",
-    // Picked from the user's own shelves: the modal lists the pressings they own
-    owned: { masterId: album.external_master_id ?? null },
+    // On the user's own shelves the modal lists the pressings they own; a record of the
+    // community they do not have shows its Discogs pressing instead
+    ...(album.collections.length > 0 ? { owned: { masterId: album.external_master_id ?? null } } : {}),
   };
 }
 

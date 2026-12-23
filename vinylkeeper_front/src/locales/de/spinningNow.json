@@ -25,5 +25,15 @@
   "play": "{{title}} hören",
   "playBy": "{{title}} von {{artist}} hören",
   "inCollections": "In {{names}}",
-  "results_many": "{{shown}} von {{count}} Platten, zufällig ausgewählt."
+  "results_many": "{{shown}} von {{count}} Platten, zufällig ausgewählt.",
+  "scope": {
+    "label": "Woher die Platten kommen",
+    "mine_one": "Meine Sammlung",
+    "mine_other": "Meine Sammlungen",
+    "mine_many": "Meine Sammlungen",
+    "community": "Aus der ganzen Community"
+  },
+  "hideOwned": "Die ausblenden, die ich habe",
+  "communityIntro": "Platten aus den öffentlichen Sammlungen und Wunschlisten der Community.",
+  "communityEmpty": "Die Community hat noch keine Platten vorzuschlagen."
 }

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use time::{Date, OffsetDateTime};
 use vinylkeeper_domain::discogs::EntityKind;
-use vinylkeeper_domain::spinning::{CollectionRef, EraCount, LabelCount};
+use vinylkeeper_domain::spinning::{CollectionRef, EraCount, LabelCount, SpinningScope};
 use vinylkeeper_domain::user::Currency;
 
 use crate::error::AppError;
@@ -498,7 +498,7 @@ impl<D: DashboardRepository, S: SpinningNowRepository> DashboardService<D, S> {
         let scope: Vec<i32> = collection_id.into_iter().collect();
         let (dashboard, spinning) = (&self.dashboard, &self.spinning);
         let moods = spinning
-            .moods(member_id, &scope)
+            .moods(member_id, SpinningScope::Mine, &scope)
             .await?
             .into_iter()
             .map(|mood| LabelCount {
@@ -508,9 +508,15 @@ impl<D: DashboardRepository, S: SpinningNowRepository> DashboardService<D, S> {
             .collect();
         Ok(Breakdown {
             collection_id,
-            albums_total: spinning.count_albums(member_id, &scope).await?,
-            eras: spinning.eras(member_id, &scope).await?,
-            genres: spinning.genres(member_id, &scope).await?,
+            albums_total: spinning
+                .count_albums(member_id, SpinningScope::Mine, &scope)
+                .await?,
+            eras: spinning
+                .eras(member_id, SpinningScope::Mine, &scope)
+                .await?,
+            genres: spinning
+                .genres(member_id, SpinningScope::Mine, &scope)
+                .await?,
             moods,
             pressings: dashboard.pressing_counts(member_id, &scope).await?,
             countries: dashboard.pressing_countries(member_id, &scope).await?,

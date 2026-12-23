@@ -24,5 +24,14 @@
   "loadFailed": "Could not load records. Please try again.",
   "play": "Play {{title}}",
   "playBy": "Play {{title}} by {{artist}}",
-  "inCollections": "In {{names}}"
+  "inCollections": "In {{names}}",
+  "scope": {
+    "label": "Where the records come from",
+    "mine_one": "My collection",
+    "mine_other": "My collections",
+    "community": "From all community"
+  },
+  "hideOwned": "Hide the ones I have",
+  "communityIntro": "Records drawn from the community's public collections and wishlists.",
+  "communityEmpty": "The community has no record to suggest yet."
 }

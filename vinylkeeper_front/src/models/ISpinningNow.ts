@@ -22,11 +22,28 @@ interface CollectionOption {
 }
 
 export interface SpinningNowOptions {
+  /** Records of the scope asked */
   total_albums: number;
   moods: MoodOption[];
   eras: EraOption[];
   genres: GenreOption[];
+  /** Always the user's own collections holding records, whatever the scope */
   collections: CollectionOption[];
+}
+
+/** The member's own collections, or the public collections and shown wishlists of everyone */
+export type SpinningNowScope = "mine" | "community";
+
+export interface SpinningNowSource {
+  scope: SpinningNowScope;
+  /** Community only: leaves out the works the member already has */
+  hideOwned: boolean;
+}
+
+/** One page of a shuffle: the same seed keeps the same order from page to page */
+export interface SpinningNowShuffle {
+  seed: string;
+  page: number;
 }
 
 export interface SpinningNowFilters {
@@ -54,7 +71,7 @@ export interface SpinningNowAlbum {
   genres: string[];
   styles: string[];
   moods: string[];
-  /** The user's collections holding this album */
+  /** The user's own collections holding this album, empty when they do not have it */
   collections: CollectionRef[];
 }
 

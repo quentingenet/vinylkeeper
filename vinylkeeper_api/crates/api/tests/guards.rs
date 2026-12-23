@@ -444,3 +444,62 @@ async fn one_reset_link_per_address_and_per_minute() {
     let other = app.send("POST", uri, &[ORIGIN], other).await;
     assert_eq!(other.status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn spinning_now_reads_the_community_only_when_asked() {
+    let app = common::TestApp::new();
+    remove(&app.pool, &["guards.spinner"]).await;
+    let spinner = member(&app.pool, "guards.spinner", false, "unused").await;
+    collection(&app.pool, &spinner, "guards.spin.shelf", false).await;
+    let bearer = spinner.bearer();
+    let get = |uri: String| {
+        let bearer = bearer.clone();
+        let app = &app;
+        async move {
+            app.send("GET", &uri, &[ORIGIN, ("authorization", &bearer)], None)
+                .await
+        }
+    };
+
+    // Without a scope, the member's own records as before: none here
+    let mine = get("/api/spinning-now/?limit=1".to_owned()).await;
+    assert_eq!(mine.status, StatusCode::OK);
+    assert_eq!(mine.json(), json!({"total": 0, "items": []}));
+    let mine = get("/api/spinning-now/?scope=mine&limit=1".to_owned()).await;
+    assert_eq!(mine.json(), json!({"total": 0, "items": []}));
+
+    for uri in [
+        "/api/spinning-now/?scope=community",
+        "/api/spinning-now/?scope=community&hide_owned=true&seed=abc123&page=2",
+        "/api/spinning-now/?seed=abc123",
+        "/api/spinning-now/options?scope=community&hide_owned=1",
+    ] {
+        assert_eq!(get(uri.to_owned()).await.status, StatusCode::OK, "{uri}");
+    }
+    // The collections offered are the member's own, with records, whatever the scope
+    let options = get("/api/spinning-now/options?scope=community".to_owned()).await;
+    assert_eq!(options.json()["collections"], json!([]));
+
+    for uri in [
+        "/api/spinning-now/?scope=all",
+        "/api/spinning-now/?scope=",
+        "/api/spinning-now/options?scope=everyone",
+        "/api/spinning-now/?scope=community&hide_owned=maybe",
+        // A page belongs to a shuffle
+        "/api/spinning-now/?page=2",
+        "/api/spinning-now/?seed=abc&page=0",
+        "/api/spinning-now/?seed=abc&page=10001",
+        "/api/spinning-now/?seed=abc&page=two",
+        "/api/spinning-now/?seed=no%20spaces",
+        "/api/spinning-now/?seed=",
+    ] {
+        let answer = get(uri.to_owned()).await;
+        assert_eq!(answer.status, StatusCode::UNPROCESSABLE_ENTITY, "{uri}");
+        assert_eq!(code(&answer), 3000, "{uri}");
+    }
+    // The refusals of the filters still come first, as before the scope
+    let refused = get("/api/spinning-now/?moods=zen&scope=all".to_owned()).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+
+    remove(&app.pool, &["guards.spinner"]).await;
+}

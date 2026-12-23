@@ -43,6 +43,16 @@ impl QueryParams {
             .collect()
     }
 
+    /// A `bool` parameter read like Pydantic reads a text (true, 1, yes, on... in any case),
+    /// the default when absent
+    pub fn flag(&self, name: &str, default: bool) -> Result<bool, ApiError> {
+        match self.text(name) {
+            None => Ok(default),
+            Some(text) => crate::lax::bool_value(&serde_json::Value::String(text.to_owned()))
+                .ok_or_else(ApiError::validation),
+        }
+    }
+
     /// A required text of at least one character (`Query(..., min_length=1)`)
     pub fn required_text(&self, name: &str) -> Result<&str, ApiError> {
         match self.text(name) {
@@ -107,6 +117,17 @@ mod tests {
         assert_eq!(params.ints("eras").unwrap(), [1970, 1980, 1990]);
         assert!(params.ints("genres").unwrap().is_empty());
         assert!(QueryParams::parse(Some("eras=x")).ints("eras").is_err());
+    }
+
+    #[test]
+    fn a_flag_reads_the_words_of_pydantic() {
+        let params = QueryParams::parse(Some("a=true&b=0&c=YES&d=maybe&e="));
+        assert!(params.flag("a", false).unwrap());
+        assert!(!params.flag("b", true).unwrap());
+        assert!(params.flag("c", false).unwrap());
+        assert!(params.flag("d", false).is_err());
+        assert!(params.flag("e", false).is_err());
+        assert!(params.flag("absent", true).unwrap());
     }
 
     #[test]

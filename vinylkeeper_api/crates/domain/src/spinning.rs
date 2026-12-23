@@ -32,12 +32,80 @@ const DECADES: std::ops::RangeInclusive<i64> = 1900..=2090;
 pub const DEFAULT_LIMIT: i64 = 12;
 const LIMITS: std::ops::RangeInclusive<i64> = 1..=50;
 
+/// The pages of a shuffle stop there: far beyond every catalogue, and the offset stays small
+pub const MAX_PAGE: i64 = 10_000;
+const MAX_SEED_CHARS: usize = 32;
+
+/// Where the records to play come from
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SpinningScope {
+    /// The member's own collections, the only scope before the community one: the default, so
+    /// that the apps already installed keep their answers
+    #[default]
+    Mine,
+    /// The public collections of every member, and the wishlists of the members who have one,
+    /// as their profile already shows them. No owner is ever named. `hide_owned` leaves out
+    /// the works the member already has in a collection.
+    Community { hide_owned: bool },
+}
+
+impl SpinningScope {
+    /// `scope=mine|community`, `mine` when absent; `hide_owned` only means something for the
+    /// community. None for an unknown scope.
+    pub fn from_query(scope: Option<&str>, hide_owned: bool) -> Option<Self> {
+        match scope {
+            None | Some("mine") => Some(Self::Mine),
+            Some("community") => Some(Self::Community { hide_owned }),
+            Some(_) => None,
+        }
+    }
+
+    pub fn is_community(self) -> bool {
+        matches!(self, Self::Community { .. })
+    }
+
+    pub fn hides_owned(self) -> bool {
+        matches!(self, Self::Community { hide_owned: true })
+    }
+}
+
+/// A shuffle the front pages through: the same seed gives the same order, so that a page never
+/// repeats the records of another. A new shuffle is a new seed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shuffle {
+    seed: String,
+    page: i64,
+}
+
+impl Shuffle {
+    /// 1 to 32 ASCII letters or digits, and a page from 1 to MAX_PAGE; None otherwise
+    pub fn new(seed: &str, page: i64) -> Option<Self> {
+        let valid_seed = (1..=MAX_SEED_CHARS).contains(&seed.len())
+            && seed.bytes().all(|byte| byte.is_ascii_alphanumeric());
+        (valid_seed && (1..=MAX_PAGE).contains(&page)).then(|| Self {
+            seed: seed.to_owned(),
+            page,
+        })
+    }
+
+    pub fn seed(&self) -> &str {
+        &self.seed
+    }
+
+    /// The records before this page, for pages of `limit` records
+    pub fn offset(&self, limit: i64) -> i64 {
+        (self.page - 1) * limit
+    }
+}
+
 /// Validated filters: any value matches within a category, categories combine with AND
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SpinningFilters {
+    pub scope: SpinningScope,
     pub moods: Vec<String>,
     pub decades: Vec<i64>,
     pub genres: Vec<String>,
+    /// Always empty for the community: the collections of others are never chosen from
     pub collection_ids: Vec<i64>,
 }
 
@@ -85,6 +153,7 @@ impl SpinningFilters {
             .map(str::to_owned)
             .collect();
         let filters = Self {
+            scope: SpinningScope::Mine,
             moods: unique(moods),
             decades: unique(decades),
             genres: unique(genres),
@@ -139,6 +208,18 @@ impl SpinningFilters {
             return Err(FilterRefusal::BadLimit(limit));
         }
         Ok(filters)
+    }
+}
+
+impl SpinningFilters {
+    /// The filters within that scope. The community has no collection to choose from: the ids
+    /// sent are dropped, once checked like for the member's own.
+    pub fn within(mut self, scope: SpinningScope) -> Self {
+        if scope.is_community() {
+            self.collection_ids.clear();
+        }
+        self.scope = scope;
+        self
     }
 }
 
@@ -260,6 +341,54 @@ mod tests {
                 count: 21
             }
         );
+    }
+
+    #[test]
+    fn the_scope_is_mine_unless_the_community_is_asked() {
+        assert_eq!(
+            SpinningScope::from_query(None, true),
+            Some(SpinningScope::Mine)
+        );
+        assert_eq!(
+            SpinningScope::from_query(Some("mine"), true),
+            Some(SpinningScope::Mine)
+        );
+        assert_eq!(
+            SpinningScope::from_query(Some("community"), true),
+            Some(SpinningScope::Community { hide_owned: true })
+        );
+        assert_eq!(SpinningScope::from_query(Some("Community"), false), None);
+        assert_eq!(SpinningScope::from_query(Some(""), false), None);
+        assert!(!SpinningScope::Mine.hides_owned());
+        assert!(!SpinningScope::Community { hide_owned: false }.hides_owned());
+    }
+
+    #[test]
+    fn the_community_drops_the_collections_chosen() {
+        let filters =
+            SpinningFilters::validate(Vec::new(), Vec::new(), Vec::new(), vec![2, 3], 12).unwrap();
+        assert_eq!(filters.scope, SpinningScope::Mine);
+        let mine = filters.clone().within(SpinningScope::Mine);
+        assert_eq!(mine.collection_ids, [2, 3]);
+        let community = filters.within(SpinningScope::Community { hide_owned: false });
+        assert!(community.collection_ids.is_empty());
+        assert!(community.scope.is_community());
+    }
+
+    #[test]
+    fn a_shuffle_needs_a_short_plain_seed_and_a_page_in_range() {
+        let shuffle = Shuffle::new("a1B2", 3).unwrap();
+        assert_eq!(shuffle.seed(), "a1B2");
+        assert_eq!(shuffle.offset(12), 24);
+        assert_eq!(Shuffle::new("a1B2", 1).unwrap().offset(12), 0);
+        assert!(Shuffle::new("", 1).is_none());
+        assert!(Shuffle::new(&"x".repeat(33), 1).is_none());
+        assert!(Shuffle::new("x".repeat(32).as_str(), MAX_PAGE).is_some());
+        assert!(Shuffle::new("a b", 1).is_none());
+        assert!(Shuffle::new("a'--", 1).is_none());
+        assert!(Shuffle::new("é", 1).is_none());
+        assert!(Shuffle::new("seed", 0).is_none());
+        assert!(Shuffle::new("seed", MAX_PAGE + 1).is_none());
     }
 
     #[test]

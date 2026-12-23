@@ -1,11 +1,14 @@
-//! The routes of app/endpoints/spinning_now.py
+//! The routes of app/endpoints/spinning_now.py, and the community scope added since: without
+//! `scope` both answer as before, on the member's own collections.
 
 use axum::Json;
 use axum::extract::State;
 use serde::Serialize;
 use vinylkeeper_application::error::AppError;
 use vinylkeeper_application::spinning_now::SpinningOptions;
-use vinylkeeper_domain::spinning::{DEFAULT_LIMIT, SpinningAlbum, SpinningFilters};
+use vinylkeeper_domain::spinning::{
+    DEFAULT_LIMIT, MAX_PAGE, Shuffle, SpinningAlbum, SpinningFilters, SpinningScope,
+};
 
 use crate::cookies::SetCookies;
 use crate::error::ApiError;
@@ -150,11 +153,31 @@ pub struct PickResponse {
     items: Vec<SpinningAlbumResponse>,
 }
 
+/// `scope=mine|community` and `hide_owned`, a 422 for an unknown scope or a word that is no bool
+fn scope_of(params: &QueryParams) -> Result<SpinningScope, ApiError> {
+    let hide_owned = params.flag("hide_owned", false)?;
+    SpinningScope::from_query(params.text("scope"), hide_owned).ok_or_else(ApiError::validation)
+}
+
+/// `seed`, and `page` from 1 when there is one: a page of nothing but a new draw makes no sense
+fn shuffle_of(params: &QueryParams) -> Result<Option<Shuffle>, ApiError> {
+    let page = params.optional_int("page", 1..=MAX_PAGE)?;
+    match (params.text("seed"), page) {
+        (None, None) => Ok(None),
+        (None, Some(_)) => Err(ApiError::validation()),
+        (Some(seed), page) => Shuffle::new(seed, page.unwrap_or(1))
+            .map(Some)
+            .ok_or_else(ApiError::validation),
+    }
+}
+
 pub async fn options(
     session: CurrentMember,
+    params: QueryParams,
     State(state): State<AppState>,
 ) -> Result<(SetCookies, Json<OptionsResponse>), ApiError> {
-    let options = state.spinning_now.options(session.member.id).await?;
+    let scope = scope_of(&params)?;
+    let options = state.spinning_now.options(session.member.id, scope).await?;
     Ok((session.cookie, Json(options.into())))
 }
 
@@ -177,9 +200,12 @@ pub async fn pick(
         limit,
     )
     .map_err(AppError::InvalidFilters)?;
+    // Read after the filters, so that the refusals of the filters keep coming first
+    let filters = filters.within(scope_of(&params)?);
+    let shuffle = shuffle_of(&params)?;
     let (total, albums) = state
         .spinning_now
-        .pick(session.member.id, filters, limit)
+        .pick(session.member.id, filters, limit, shuffle)
         .await?;
     let items = albums.into_iter().map(Into::into).collect();
     Ok((session.cookie, Json(PickResponse { total, items })))

@@ -43,7 +43,7 @@ import { useDebounce } from "@hooks/useDebounce";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import PlaybackModal, { PlaybackItem } from "@components/Modals/PlaybackModal";
-import { groupIntoRecords, toRecordCard, type RecordCard } from "@utils/collectionRecords";
+import { groupIntoRecords, toRecordCard, withoutPressing, type RecordCard } from "@utils/collectionRecords";
 import { queryKeys } from "@utils/queryKeys";
 import { parseCollectionId, retryCollection, unavailableReason } from "@utils/collectionAvailability";
 import { COMMUNITY_COLLECTIONS_URL } from "@utils/GlobalUrls";
@@ -272,8 +272,12 @@ export default function CollectionDetails() {
   const removeAlbumMutation = useMutation({
     mutationFn: (albumId: number) =>
       collectionApiService.removeAlbumFromCollection(collectionId, albumId),
-    onSuccess: () => {
-      // The removed album may be one pressing of a work: the page is reloaded rather than patched
+    onSuccess: (_data, albumId) => {
+      // The card leaves at once, without waiting for the refetch below, which may be slow or fail
+      queryClient.setQueriesData<PaginatedRecordsResponse>(
+        { queryKey: queryKeys.collections.records(collectionId) },
+        (old) => (old ? withoutPressing(old, albumId) : old)
+      );
       void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.collections.albums(collectionId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.collections.search(collectionId) });

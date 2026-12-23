@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupIntoRecords, pressingTitle, storedEdition, toRecordCard, workKey } from "@utils/collectionRecords";
+import { groupIntoRecords, pressingTitle, storedEdition, toRecordCard, withoutPressing, workKey } from "@utils/collectionRecords";
 import type { CollectionAlbumResponse } from "@models/Collection";
 
 const album = (id: number, overrides: Partial<CollectionAlbumResponse> = {}): CollectionAlbumResponse => ({
@@ -33,6 +33,40 @@ describe("groupIntoRecords", () => {
     expect(records[0].pressings.map((p) => p.id)).toEqual([1, 3]);
     expect(records[0].title).toBe("Album 1");
     expect(records[0].copies_count).toBe(3);
+  });
+});
+
+describe("withoutPressing", () => {
+  const page = () => ({
+    items: groupIntoRecords([
+      album(1, { external_master_id: "m1" }),
+      album(2, { external_master_id: "m1", copies_count: 2 }),
+      album(3),
+    ]),
+    total: 9,
+    page: 1,
+    limit: 8,
+    total_pages: 2,
+  });
+
+  it("removes the work with its only pressing, and counts one work less", () => {
+    const after = withoutPressing(page(), 3);
+    expect(after.items.map((r) => r.work_key)).toEqual(["m1"]);
+    expect(after.total).toBe(8);
+  });
+
+  it("keeps a work that has other pressings, without the removed one and its copies", () => {
+    const after = withoutPressing(page(), 2);
+    expect(after.items).toHaveLength(2);
+    expect(after.items[0].pressings.map((p) => p.id)).toEqual([1]);
+    expect(after.items[0].pressings_count).toBe(1);
+    expect(after.items[0].copies_count).toBe(1);
+    expect(after.total).toBe(9);
+  });
+
+  it("gives back the same page when the album is not on it", () => {
+    const before = page();
+    expect(withoutPressing(before, 42)).toBe(before);
   });
 });
 

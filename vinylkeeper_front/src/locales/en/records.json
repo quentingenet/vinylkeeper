@@ -118,6 +118,7 @@
     "genres": "Genres",
     "biography": "Biography",
     "noTracklist": "Tracklist not available",
-    "noBiography": "Biography not available"
+    "noBiography": "Biography not available",
+    "addThis": "Add this record"
   }
 }

@@ -25,5 +25,15 @@
   "play": "Écouter {{title}}",
   "playBy": "Écouter {{title}} de {{artist}}",
   "inCollections": "Dans {{names}}",
-  "results_many": "{{shown}} sur {{count}} disques, choisis au hasard."
+  "results_many": "{{shown}} sur {{count}} disques, choisis au hasard.",
+  "scope": {
+    "label": "D'où viennent les disques",
+    "mine_one": "Ma collection",
+    "mine_other": "Mes collections",
+    "mine_many": "Mes collections",
+    "community": "De toute la communauté"
+  },
+  "hideOwned": "Masquer ceux que j'ai",
+  "communityIntro": "Des disques tirés des collections publiques et des listes d'envies de la communauté.",
+  "communityEmpty": "La communauté n'a pas encore de disque à proposer."
 }

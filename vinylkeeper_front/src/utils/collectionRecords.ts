@@ -1,4 +1,5 @@
 import type { CollectionAlbumResponse, CollectionRecordResponse } from "@models/Collection";
+import type { PaginatedResponse } from "@models/BaseTypes";
 import { editionChips, type Edition } from "@components/Records/editionLabels";
 import i18n from "@utils/i18n";
 
@@ -26,6 +27,35 @@ export function groupIntoRecords(albums: CollectionAlbumResponse[]): CollectionR
       updated_at: sorted[sorted.length - 1].created_at,
     };
   });
+}
+
+/** A page of works without one pressing: the work goes with its last pressing, and the total with it. */
+export function withoutPressing(
+  page: PaginatedResponse<CollectionRecordResponse>,
+  albumId: number
+): PaginatedResponse<CollectionRecordResponse> {
+  let found = false;
+  let worksRemoved = 0;
+  const items = page.items.flatMap((record) => {
+    const removed = record.pressings.find((p) => p.id === albumId);
+    if (!removed) return [record];
+    found = true;
+    const pressings = record.pressings.filter((p) => p.id !== albumId);
+    if (pressings.length === 0) {
+      worksRemoved += 1;
+      return [];
+    }
+    return [
+      {
+        ...record,
+        pressings,
+        pressings_count: Math.max(1, record.pressings_count - 1),
+        copies_count: Math.max(pressings.length, record.copies_count - (removed.copies_count ?? 1)),
+      },
+    ];
+  });
+  if (!found) return page;
+  return { ...page, items, total: Math.max(0, page.total - worksRemoved) };
 }
 
 // A work shown as a card: its first pressing stands for it

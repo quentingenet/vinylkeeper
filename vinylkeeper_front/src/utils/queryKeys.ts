@@ -1,4 +1,4 @@
-import type { SpinningNowFilters } from "@models/ISpinningNow";
+import type { SpinningNowFilters, SpinningNowShuffle, SpinningNowSource } from "@models/ISpinningNow";
 
 export const queryKeys = {
   collections: {
@@ -48,9 +48,9 @@ export const queryKeys = {
   },
   spinningNow: {
     all: () => ["spinning-now"] as const,
-    options: () => ["spinning-now", "options"] as const,
-    pick: (filters: SpinningNowFilters) =>
-      ["spinning-now", "pick", filters] as const,
+    options: (source: SpinningNowSource) => ["spinning-now", "options", source] as const,
+    pick: (filters: SpinningNowFilters, source: SpinningNowSource, shuffle: SpinningNowShuffle) =>
+      ["spinning-now", "pick", filters, source, shuffle] as const,
   },
   metadata: {
     album: (id: string | undefined) => ["albumMetadata", id] as const,
