@@ -12,13 +12,41 @@ export type AppLinkTarget =
   | { kind: "discogs-authorized"; oauthToken: string; oauthVerifier: string }
   | { kind: "discogs-denied" };
 
-/** The address the iOS app comes back to from Discogs, caught by its sign-in sheet (DiscogsAuthSessionPlugin). */
+/**
+ * The scheme of the apps: on iOS, the return from Discogs caught by its sign-in sheet (DiscogsAuthSessionPlugin);
+ * on Android, the "Open in the app" link of the site.
+ */
 export const IOS_APP_SCHEME = "org.vinylkeeper.app";
 export const IOS_DISCOGS_RETURN = `${IOS_APP_SCHEME}://discogs/callback`;
 /** The mark the back adds to the callback of the iOS app (ios_callback), kept by Discogs */
 export const IOS_CALLBACK_PARAM = "app";
 
-const SHARE_TOKEN = /^[0-9a-f]{32}$/;
+/**
+ * The link of the "Open in the app" button of the site: org.vinylkeeper.app://open/<page>, sent to the
+ * Android app only (intent with its package). It carries a page and nothing else: the app keeps its own session.
+ */
+export const APP_OPEN_HOST = "open";
+const SHARE_TOKEN_PART = "[0-9a-f]{32}";
+const SHARE_TOKEN = new RegExp(`^${SHARE_TOKEN_PART}$`);
+
+// A route of EGlobalUrls with its parameter replaced by what it accepts
+const routePattern = (route: EGlobalUrls, param: string, part: string) =>
+  new RegExp(`^${route.replace(param, part)}$`);
+
+// The pages it may open. The query is dropped: some parameters start an action (?discogs=, ?auth=)
+const OPENABLE_ROUTES = new Set<string>([
+  EGlobalUrls.ROOT,
+  EGlobalUrls.DASHBOARD,
+  EGlobalUrls.COLLECTIONS,
+  EGlobalUrls.WISHLIST,
+  EGlobalUrls.ATLAS,
+  EGlobalUrls.SPINNING_NOW,
+  EGlobalUrls.SETTINGS,
+]);
+const OPENABLE_PATTERNS: RegExp[] = [
+  routePattern(EGlobalUrls.COLLECTION_DETAILS, ":id", "[0-9]{1,12}"),
+  routePattern(EGlobalUrls.SHARED_COLLECTION, ":token", SHARE_TOKEN_PART),
+];
 const MAX_PARAM_LENGTH = 255;
 
 type DiscogsReturn = Extract<AppLinkTarget, { kind: "discogs-authorized" | "discogs-denied" }>;
@@ -40,12 +68,22 @@ export function parseIosDiscogsReturn(rawUrl: string): DiscogsReturn | null {
   return discogsReturn(new URLSearchParams(rawUrl.slice(IOS_DISCOGS_RETURN.length + 1)));
 }
 
+/** The page of the site worth opening in the app, or null (a page that finishes something, an unknown one). */
+export function openablePage(pathname: string): string | null {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return OPENABLE_ROUTES.has(path) || OPENABLE_PATTERNS.some((page) => page.test(path)) ? path : null;
+}
+
 export function parseAppLink(rawUrl: string): AppLinkTarget | null {
   let url: URL;
   try {
     url = new URL(rawUrl);
   } catch {
     return null;
+  }
+  if (url.protocol === `${IOS_APP_SCHEME}:` && url.host === APP_OPEN_HOST && !url.username && !url.port) {
+    const path = openablePage(url.pathname || "/");
+    return path ? { kind: "page", path } : null;
   }
   if (url.protocol !== "https:" || url.hostname !== APP_LINK_HOST) return null;
 

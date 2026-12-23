@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { discogsOutcomeUrl, iosReturnUrl, parseAppLink, parseIosDiscogsReturn } from "../NativeLinks";
+import { discogsOutcomeUrl, iosReturnUrl, openablePage, parseAppLink, parseIosDiscogsReturn } from "../NativeLinks";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 
@@ -48,6 +48,46 @@ describe("parseAppLink", () => {
     expect(parseAppLink(`https://user@evil.example/shared/${TOKEN}`)).toBeNull();
     expect(parseAppLink("vinylkeeper://shared/x")).toBeNull();
     expect(parseAppLink("not a url")).toBeNull();
+  });
+});
+
+describe("the Open in the app link of the site", () => {
+  it.each(["/", "/dashboard", "/collections", "/collections/42", "/wishlist", "/atlas", "/spinning-now", "/settings"])(
+    "opens %s",
+    (path) => {
+      expect(parseAppLink(`org.vinylkeeper.app://open${path}`)).toEqual({ kind: "page", path });
+    }
+  );
+
+  it("opens a shared collection and drops the query and the last slash", () => {
+    expect(parseAppLink(`org.vinylkeeper.app://open/shared/${TOKEN}/?discogs=connected`)).toEqual({
+      kind: "page",
+      path: `/shared/${TOKEN}`,
+    });
+    expect(parseAppLink("org.vinylkeeper.app://open/collections?auth=login")).toEqual({
+      kind: "page",
+      path: "/collections",
+    });
+  });
+
+  it.each([
+    "org.vinylkeeper.app://open/reset-password",
+    "org.vinylkeeper.app://open/confirm-email",
+    "org.vinylkeeper.app://open/discogs/callback",
+    "org.vinylkeeper.app://open/admin",
+    "org.vinylkeeper.app://open/collections/abc",
+    "org.vinylkeeper.app://open//evil.example",
+    "org.vinylkeeper.app://other/dashboard",
+    "org.vinylkeeper.app://user@open/dashboard",
+    "org.vinylkeeper.app://open:8080/dashboard",
+    "org.vinylkeeper.app://discogs/callback?oauth_token=t&oauth_verifier=v",
+  ])("refuses %s", (link) => {
+    expect(parseAppLink(link)).toBeNull();
+  });
+
+  it("knows the pages worth opening", () => {
+    expect(openablePage("/wishlist/")).toBe("/wishlist");
+    expect(openablePage("/terms")).toBeNull();
   });
 });
 

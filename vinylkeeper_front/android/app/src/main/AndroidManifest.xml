@@ -38,6 +38,15 @@
                 <data android:path="/discogs/callback" />
             </intent-filter>
 
+            <!-- org.vinylkeeper.app://open/<page>: the "Open in the app" button of the site, sent by Chrome
+                 to this package only (intent link). parseAppLink keeps a short list of pages. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="org.vinylkeeper.app" android:host="open" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -5,9 +5,12 @@ import { useTranslation } from "react-i18next";
 import { useUserContext } from "@contexts/UserContext";
 import { EGlobalUrls } from "@utils/GlobalUrls";
 import {
+  AFTER_INSTALL_DAYS,
+  appOpenUrl,
   isAndroidAppInstalled,
   isAndroidBrowser,
   isBannerSnoozed,
+  LATER_DAYS,
   playStoreUrl,
   snoozeBanner,
 } from "@utils/playStore";
@@ -19,19 +22,25 @@ const EXCLUDED_PATHS: string[] = [
   EGlobalUrls.DISCOGS_CALLBACK,
 ];
 
-/** On the site opened in an Android browser, offers the app of Google Play. "Later" hides it for 30 days. */
+/**
+ * On the site opened in an Android browser, offers the app of Google Play, or to open the page in it when
+ * Chrome tells it is installed. "Later" and "Open" hide it for 30 days, "Install" for 90.
+ */
 export default function AndroidAppBanner() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { isUserLoggedIn } = useUserContext();
   const [visible, setVisible] = useState(false);
+  const [installed, setInstalled] = useState(false);
   const url = playStoreUrl();
 
   useEffect(() => {
     if (!url || !isAndroidBrowser() || isBannerSnoozed()) return;
     let active = true;
-    void isAndroidAppInstalled().then((installed) => {
-      if (active && !installed) setVisible(true);
+    void isAndroidAppInstalled().then((isInstalled) => {
+      if (!active) return;
+      setInstalled(isInstalled);
+      setVisible(true);
     });
     return () => {
       active = false;
@@ -39,9 +48,12 @@ export default function AndroidAppBanner() {
   }, [url]);
 
   if (!url || !visible || EXCLUDED_PATHS.includes(pathname)) return null;
+  // The app installed but the page not one it opens: nothing to offer
+  const openUrl = installed ? appOpenUrl(pathname, url) : null;
+  if (installed && !openUrl) return null;
 
-  const close = () => {
-    snoozeBanner();
+  const close = (days: number) => {
+    snoozeBanner(days);
     setVisible(false);
   };
 
@@ -70,17 +82,30 @@ export default function AndroidAppBanner() {
             {t("androidApp.title")}
           </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {t("androidApp.text")}
+            {t(openUrl ? "androidApp.installedText" : "androidApp.text")}
           </Typography>
         </Box>
       </Box>
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1 }}>
-        <Button color="inherit" onClick={close}>
+        <Button color="inherit" onClick={() => close(LATER_DAYS)}>
           {t("androidApp.later")}
         </Button>
-        <Button variant="contained" href={url} target="_blank" rel="noopener" onClick={close}>
-          {t("androidApp.install")}
-        </Button>
+        {openUrl ? (
+          // Same tab: Chrome hands the intent to the app and the page stays
+          <Button variant="contained" href={openUrl} onClick={() => close(LATER_DAYS)}>
+            {t("androidApp.open")}
+          </Button>
+        ) : (
+          <Button
+            variant="contained"
+            href={url}
+            target="_blank"
+            rel="noopener"
+            onClick={() => close(AFTER_INSTALL_DAYS)}
+          >
+            {t("androidApp.install")}
+          </Button>
+        )}
       </Box>
     </Paper>
   );

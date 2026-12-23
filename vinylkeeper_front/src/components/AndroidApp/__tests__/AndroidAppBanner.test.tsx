@@ -10,6 +10,7 @@ vi.mock("@contexts/UserContext", () => ({ useUserContext: () => ({ isUserLoggedI
 
 const STORE = "https://play.google.com/store/apps/details?id=org.vinylkeeper.app";
 const ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/150.0 Mobile Safari/537.36";
+const DAY = 24 * 60 * 60 * 1000;
 const setNavigator = (key: string, value: unknown) =>
   Object.defineProperty(window.navigator, key, { value, configurable: true });
 
@@ -53,20 +54,65 @@ describe("AndroidAppBanner", () => {
     expect(banner()).not.toBeInTheDocument();
 
     cleanup();
-    const later = Date.now() + 31 * 24 * 60 * 60 * 1000;
+    const later = Date.now() + 31 * DAY;
     vi.spyOn(Date, "now").mockReturnValue(later);
     await renderAt();
     expect(banner()).toBeInTheDocument();
+  });
+
+  it("hides for 90 days after Install", async () => {
+    const now = Date.now();
+    await renderAt();
+    await userEvent.click(screen.getByRole("link", { name: "Install" }));
+    expect(banner()).not.toBeInTheDocument();
+
+    cleanup();
+    vi.spyOn(Date, "now").mockReturnValue(now + 60 * DAY);
+    await renderAt();
+    expect(banner()).not.toBeInTheDocument();
+
+    cleanup();
+    vi.spyOn(Date, "now").mockReturnValue(now + 91 * DAY);
+    await renderAt();
+    expect(banner()).toBeInTheDocument();
+  });
+
+  it("keeps the Later choice of the first version (30 days)", async () => {
+    localStorage.setItem("android_app_banner_snoozed_at", String(Date.now() - 10 * DAY));
+    await renderAt();
+    expect(banner()).not.toBeInTheDocument();
+  });
+
+  it("opens the page in the app when Chrome tells it is installed", async () => {
+    setNavigator("getInstalledRelatedApps", async () => [{ platform: "play", id: "org.vinylkeeper.app" }]);
+    await renderAt("/collections/42");
+    expect(screen.getByText("The app is installed on this phone.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Install" })).not.toBeInTheDocument();
+    const open = screen.getByRole("link", { name: "Open in the app" });
+    expect(open).toHaveAttribute(
+      "href",
+      `intent://open/collections/42#Intent;scheme=org.vinylkeeper.app;package=org.vinylkeeper.app;S.browser_fallback_url=${encodeURIComponent(STORE)};end`
+    );
+    expect(open).not.toHaveAttribute("target");
+
+    await userEvent.click(open);
+    expect(banner()).not.toBeInTheDocument();
+    cleanup();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 31 * DAY);
+    await renderAt("/collections/42");
+    expect(banner()).toBeInTheDocument();
+  });
+
+  it("offers nothing when the app is installed and the page is not one it opens", async () => {
+    setNavigator("getInstalledRelatedApps", async () => [{ platform: "play", id: "org.vinylkeeper.app" }]);
+    await renderAt("/terms");
+    expect(banner()).not.toBeInTheDocument();
   });
 
   it.each([
     ["on an iPhone", () => setNavigator("userAgent", "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)")],
     ["in the Android app", () => (platform.value = "android")],
     ["without the address of the app", () => vi.stubEnv("VITE_PLAY_STORE_URL", "")],
-    [
-      "when the app is installed",
-      () => setNavigator("getInstalledRelatedApps", async () => [{ platform: "play", id: "org.vinylkeeper.app" }]),
-    ],
   ])("shows nothing %s", async (_case, arrange) => {
     arrange();
     await renderAt();

@@ -61,6 +61,8 @@
     "title": "Vinyl Keeper per Android",
     "text": "L'app gratuita è su Google Play.",
     "later": "Più tardi",
-    "install": "Installa"
+    "install": "Installa",
+    "installedText": "L'app è installata su questo telefono.",
+    "open": "Apri nell'app"
   }
 }
