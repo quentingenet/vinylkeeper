@@ -58,5 +58,10 @@
         "content": "Share and discover the spots of the vinyl culture community on the Atlas: shops, flea markets..."
       }
     }
+  },
+  "apps": {
+    "googlePlayLabel": "Get the app on Google Play",
+    "iphoneLabel": "iPhone app, coming soon",
+    "comingSoon": "Coming soon"
   }
 }

@@ -58,5 +58,10 @@
         "content": "Teile und entdecke die Spots der Vinyl-Community im Atlas: Läden, Flohmärkte..."
       }
     }
+  },
+  "apps": {
+    "googlePlayLabel": "App bei Google Play herunterladen",
+    "iphoneLabel": "iPhone-App, demnächst verfügbar",
+    "comingSoon": "Demnächst"
   }
 }

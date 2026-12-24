@@ -9,6 +9,7 @@ import Register from "@components/Register/Register";
 import Footer from "@components/Footer/Footer";
 import { Button, Link, Typography, Snackbar, Alert } from "@mui/material";
 import Background from "@components/Landpage/Background";
+import MobileAppLinks from "@components/Landpage/MobileAppLinks";
 import { growItem } from "@utils/Animations";
 import { useTranslation } from "react-i18next";
 
@@ -95,6 +96,7 @@ export default function Landpage() {
                   {t("exploreAtlas")}
                 </Link>
               </div>
+              <MobileAppLinks />
             </>
           ) : (
             <div className={styles.actionContainer}>

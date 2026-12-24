@@ -1,5 +1,63 @@
 @use "../../styles/variables.scss";
 
+@keyframes appsFadeIn {
+    from {
+        visibility: visible;
+        opacity: 0;
+    }
+    to {
+        visibility: visible;
+        opacity: 1;
+    }
+}
+
+// The store pills slide in from their side, go a little past their place and bounce back to it
+@keyframes appsSlideInLeft {
+    0% {
+        visibility: visible;
+        opacity: 0;
+        transform: translateX(-3rem);
+    }
+    55% {
+        opacity: 1;
+        transform: translateX(0.6rem);
+    }
+    75% {
+        transform: translateX(-0.25rem);
+    }
+    90% {
+        transform: translateX(0.1rem);
+    }
+    100% {
+        visibility: visible;
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes appsSlideInRight {
+    0% {
+        visibility: visible;
+        opacity: 0;
+        transform: translateX(3rem);
+    }
+    55% {
+        opacity: 1;
+        transform: translateX(-0.6rem);
+    }
+    75% {
+        transform: translateX(0.25rem);
+    }
+    90% {
+        transform: translateX(-0.1rem);
+    }
+    100% {
+        visibility: visible;
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
 @keyframes fadeIn {
     0% {
         opacity: 0;
@@ -167,6 +225,89 @@
                 opacity: 0.95;
             }
         }
+
+        // The mobile apps: two small outlined pills, readable over the video. They slide in 1 s after
+        // the page shows, hidden and not clickable until then
+        .mobileApps {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 2.5rem;
+
+            .storeLink {
+                visibility: hidden;
+                opacity: 0;
+                animation: appsSlideInLeft 0.9s ease-out 1s forwards;
+            }
+
+            // The iPhone pill, or the only one on a phone, comes from the right
+            .storeLink:last-child {
+                animation-name: appsSlideInRight;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .storeLink,
+                .storeLink:last-child {
+                    animation: appsFadeIn 0.5s ease-in-out 1s forwards;
+                }
+            }
+        }
+
+        // Back on the page after a form: no wait the second time
+        .mobileApps.mobileAppsSeen .storeLink {
+            animation: none;
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .storeLink {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.9rem;
+            border: 1px solid rgba($color-text-light, 0.45);
+            border-radius: 999px;
+            background: rgba($text-color-dark, 0.35);
+            color: $color-text-light;
+            font-family: Oswald-Light, sans-serif;
+            font-size: 0.95rem;
+            letter-spacing: 0.02em;
+            text-decoration: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        a.storeLink:hover,
+        a.storeLink:focus-visible {
+            border-color: rgba($color-text-light, 0.9);
+            background: rgba($text-color-dark, 0.55);
+        }
+
+        .storeLinkSoon {
+            color: rgba($color-text-light, 0.6);
+            border-color: rgba($color-text-light, 0.25);
+            cursor: default;
+        }
+
+        // A small tag laid askew over the corner of the iPhone pill
+        .soonRibbon {
+            position: absolute;
+            top: -0.6rem;
+            right: -0.9rem;
+            transform: rotate(12deg);
+            padding: 0.05rem 0.45rem;
+            border-radius: 3px;
+            background: $color-text-light;
+            color: $text-color-dark;
+            font-family: Oswald-Light, sans-serif;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            box-shadow: 0 1px 3px rgba($text-color-dark, 0.5);
+        }
     }
 
     .buttonContainer {
@@ -219,6 +360,14 @@
             }
 
             .textTypo.previewLink {
+                font-size: 0.85rem;
+            }
+
+            .mobileApps {
+                margin-top: 2rem;
+            }
+
+            .storeLink {
                 font-size: 0.85rem;
             }
         }

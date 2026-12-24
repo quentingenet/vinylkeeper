@@ -58,5 +58,10 @@
         "content": "Condividi e scopri i luoghi della community del vinile sull'Atlas: negozi, mercatini..."
       }
     }
+  },
+  "apps": {
+    "googlePlayLabel": "Scarica l'app su Google Play",
+    "iphoneLabel": "App per iPhone, in arrivo",
+    "comingSoon": "In arrivo"
   }
 }

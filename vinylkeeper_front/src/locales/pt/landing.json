@@ -58,5 +58,10 @@
         "content": "Partilha e descobre os locais da comunidade do vinil no Atlas: lojas, feiras da ladra..."
       }
     }
+  },
+  "apps": {
+    "googlePlayLabel": "Descarregar a app no Google Play",
+    "iphoneLabel": "App para iPhone, em breve",
+    "comingSoon": "Em breve"
   }
 }

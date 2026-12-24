@@ -58,5 +58,10 @@
         "content": "Comparte y descubre los lugares de la comunidad del vinilo en el Atlas: tiendas, rastros..."
       }
     }
+  },
+  "apps": {
+    "googlePlayLabel": "Descarga la app en Google Play",
+    "iphoneLabel": "App para iPhone, próximamente",
+    "comingSoon": "Próximamente"
   }
 }

@@ -58,5 +58,10 @@
         "content": "Partage et découvre les lieux de la communauté du vinyle sur l'Atlas : disquaires, brocantes..."
       }
     }
+  },
+  "apps": {
+    "googlePlayLabel": "Télécharger l'app sur Google Play",
+    "iphoneLabel": "App iPhone, bientôt disponible",
+    "comingSoon": "Bientôt"
   }
 }

@@ -6,7 +6,8 @@ import AndroidAppBanner from "@components/AndroidApp/AndroidAppBanner";
 
 const platform = vi.hoisted(() => ({ value: "web" }));
 vi.mock("@utils/CapacitorUtils", () => ({ getPlatform: () => platform.value }));
-vi.mock("@contexts/UserContext", () => ({ useUserContext: () => ({ isUserLoggedIn: false }) }));
+const session = vi.hoisted(() => ({ loggedIn: true }));
+vi.mock("@contexts/UserContext", () => ({ useUserContext: () => ({ isUserLoggedIn: session.loggedIn }) }));
 
 const STORE = "https://play.google.com/store/apps/details?id=org.vinylkeeper.app";
 const ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/150.0 Mobile Safari/537.36";
@@ -28,6 +29,7 @@ beforeEach(() => {
   vi.stubEnv("VITE_PLAY_STORE_URL", STORE);
   localStorage.clear();
   platform.value = "web";
+  session.loggedIn = true;
   setNavigator("userAgent", ANDROID);
   setNavigator("getInstalledRelatedApps", undefined);
 });
@@ -118,6 +120,24 @@ describe("AndroidAppBanner", () => {
     await renderAt();
     expect(banner()).not.toBeInTheDocument();
   });
+
+  it("leaves the landing page to its own link for visitors", async () => {
+    session.loggedIn = false;
+    await renderAt("/");
+    expect(banner()).not.toBeInTheDocument();
+    cleanup();
+    await renderAt("/collections");
+    expect(banner()).not.toBeInTheDocument();
+  });
+
+  it.each(["/atlas", "/terms", "/shared/0123456789abcdef0123456789abcdef"])(
+    "shows it to visitors on %s",
+    async (path) => {
+      session.loggedIn = false;
+      await renderAt(path);
+      expect(banner()).toBeInTheDocument();
+    }
+  );
 
   it.each(["/reset-password", "/confirm-email", "/discogs/callback"])("shows nothing on %s", async (path) => {
     await renderAt(path);

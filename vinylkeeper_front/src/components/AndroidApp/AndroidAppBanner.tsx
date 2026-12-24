@@ -22,6 +22,12 @@ const EXCLUDED_PATHS: string[] = [
   EGlobalUrls.DISCOGS_CALLBACK,
 ];
 
+// The pages a visitor opens without the landing page, which has its own link to Google Play
+const isVisitorPage = (pathname: string) =>
+  pathname === EGlobalUrls.ATLAS ||
+  pathname === EGlobalUrls.TERMS ||
+  pathname.startsWith(EGlobalUrls.SHARED_COLLECTION.replace(":token", ""));
+
 /**
  * On the site opened in an Android browser, offers the app of Google Play, or to open the page in it when
  * Chrome tells it is installed. "Later" and "Open" hide it for 30 days, "Install" for 90.
@@ -48,6 +54,7 @@ export default function AndroidAppBanner() {
   }, [url]);
 
   if (!url || !visible || EXCLUDED_PATHS.includes(pathname)) return null;
+  if (!isUserLoggedIn && !isVisitorPage(pathname)) return null;
   // The app installed but the page not one it opens: nothing to offer
   const openUrl = installed ? appOpenUrl(pathname, url) : null;
   if (installed && !openUrl) return null;

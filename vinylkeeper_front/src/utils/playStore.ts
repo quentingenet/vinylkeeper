@@ -25,6 +25,12 @@ export const playStoreUrl = (): string | undefined => import.meta.env.VITE_PLAY_
 export const isAndroidBrowser = (): boolean =>
   getPlatform() === "web" && /android/i.test(navigator.userAgent);
 
+// iPadOS shows itself as a Mac: only its touch screen tells it apart
+export const isIosBrowser = (): boolean =>
+  getPlatform() === "web" &&
+  (/iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
 /** Chrome only, and only once the installed app declares the site (asset_statements). False when unknown. */
 export async function isAndroidAppInstalled(): Promise<boolean> {
   try {
