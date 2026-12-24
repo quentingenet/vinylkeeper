@@ -61,7 +61,9 @@
   },
   "apps": {
     "googlePlayLabel": "Get the app on Google Play",
-    "iphoneLabel": "iPhone app, coming soon",
+    "googlePlayCaption": "Get it on",
+    "iphoneLabel": "iPhone app on the App Store, coming soon",
+    "appStoreCaption": "Available on the",
     "comingSoon": "Coming soon"
   }
 }

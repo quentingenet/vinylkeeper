@@ -34,8 +34,11 @@ export default function MobileAppLinks() {
           className={styles.storeLink}
           aria-label={t("apps.googlePlayLabel")}
         >
-          <AndroidIcon fontSize="small" aria-hidden />
-          <span>Google Play</span>
+          <AndroidIcon className={styles.storeIcon} aria-hidden />
+          <span className={styles.storeText}>
+            <span className={styles.storeCaption}>{t("apps.googlePlayCaption")}</span>
+            <span className={styles.storeName}>Google Play</span>
+          </span>
         </a>
       )}
       {showIphone && (
@@ -43,8 +46,11 @@ export default function MobileAppLinks() {
           className={`${styles.storeLink} ${styles.storeLinkSoon}`}
           aria-label={t("apps.iphoneLabel")}
         >
-          <PhoneIphoneIcon fontSize="small" aria-hidden />
-          <span>iPhone</span>
+          <PhoneIphoneIcon className={styles.storeIcon} aria-hidden />
+          <span className={styles.storeText}>
+            <span className={styles.storeCaption}>{t("apps.appStoreCaption")}</span>
+            <span className={styles.storeName}>App Store</span>
+          </span>
           <span className={styles.soonRibbon} aria-hidden>
             {t("apps.comingSoon")}
           </span>

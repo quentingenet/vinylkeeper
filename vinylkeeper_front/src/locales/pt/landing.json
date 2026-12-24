@@ -61,7 +61,9 @@
   },
   "apps": {
     "googlePlayLabel": "Descarregar a app no Google Play",
-    "iphoneLabel": "App para iPhone, em breve",
+    "googlePlayCaption": "Disponível no",
+    "iphoneLabel": "App para iPhone na App Store, em breve",
+    "appStoreCaption": "Disponível na",
     "comingSoon": "Em breve"
   }
 }

@@ -265,10 +265,11 @@
             position: relative;
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            padding: 0.35rem 0.9rem;
+            gap: 0.55rem;
+            padding: 0.35rem 1rem 0.35rem 0.75rem;
             border: 1px solid rgba($color-text-light, 0.45);
-            border-radius: 999px;
+            border-radius: 10px;
+            text-align: left;
             background: rgba($text-color-dark, 0.35);
             color: $color-text-light;
             font-family: Oswald-Light, sans-serif;
@@ -276,6 +277,30 @@
             letter-spacing: 0.02em;
             text-decoration: none;
             transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        // Like a store badge: a small call above the name of the store
+        .storeIcon {
+            font-size: 1.6rem;
+        }
+
+        .storeText {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
+        .storeCaption {
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.85;
+        }
+
+        .storeName {
+            font-size: 1.1rem;
+            font-weight: 700;
         }
 
         a.storeLink:hover,
@@ -367,8 +392,8 @@
                 margin-top: 2rem;
             }
 
-            .storeLink {
-                font-size: 0.85rem;
+            .storeName {
+                font-size: 1rem;
             }
         }
     }

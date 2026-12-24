@@ -13,7 +13,7 @@ const IPADOS = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.
 const setNavigator = (key: string, value: unknown) =>
   Object.defineProperty(window.navigator, key, { value, configurable: true });
 const playLink = () => screen.queryByRole("link", { name: "Get the app on Google Play" });
-const iphone = () => screen.queryByLabelText("iPhone app, coming soon");
+const iphone = () => screen.queryByLabelText("iPhone app on the App Store, coming soon");
 
 beforeEach(() => {
   vi.stubEnv("VITE_PLAY_STORE_URL", STORE);
