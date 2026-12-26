@@ -91,14 +91,28 @@ jobs:
       # Production build, checked to call the production API, then copied into ios/ with pod install
       - run: npm run mobile:ios:prod:sync
 
-      # Kept out of the working directory and removed at the end of the job, even after a failure
+      # Kept out of the working directory and removed at the end of the job, even after a failure.
+      # The key is rebuilt from its base64 body, so a secret pasted with Windows line endings, quotes, without
+      # its BEGIN and END lines, or as the base64 of the whole file still works.
       - name: App Store Connect key
         env:
           ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
         run: |
           key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          printf '%s\n' "$ASC_KEY" > "$key"
+          body=$(printf '%s' "$ASC_KEY" | tr -d '\r"' | sed '/-----/d' | tr -d ' \n\t')
+          if printf '%s' "$body" | base64 --decode 2>/dev/null | grep -q "BEGIN PRIVATE KEY"; then
+            body=$(printf '%s' "$body" | base64 --decode | tr -d '\r' | sed '/-----/d' | tr -d ' \n\t')
+          fi
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            printf '%s\n' "$body" | fold -w 64
+            echo "-----END PRIVATE KEY-----"
+          } > "$key"
           chmod 600 "$key"
+          if ! openssl pkey -in "$key" -noout 2>/dev/null; then
+            echo "::error::APP_STORE_CONNECT_KEY is not a valid .p8 key. Paste the whole text of AuthKey_<Key ID>.p8 again."
+            exit 1
+          fi
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
       # Signed for distribution from the start. A development signature would need a registered device.
