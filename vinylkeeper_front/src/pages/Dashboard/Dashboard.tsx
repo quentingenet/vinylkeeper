@@ -330,12 +330,17 @@ export default function Dashboard() {
                         setPlaybackModalOpen(true);
                       }
                     }}
+                    // The cover sits in absolute position: Safari 16 sized the grid rows from the image
+                    // instead of the square of the tile, which left a large gap under each row
                     sx={{
                       cursor: "pointer",
                       transition: "transform 0.2s ease-in-out",
+                      position: "relative",
+                      alignSelf: "start",
                       width: "100%",
                       maxWidth: isMobile ? "100px" : "120px",
                       aspectRatio: "1",
+                      "& > *": { position: "absolute", inset: 0 },
                       "&:hover": {
                         transform: "scale(1.05)",
                       },
