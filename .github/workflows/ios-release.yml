@@ -115,18 +115,15 @@ jobs:
           fi
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
-      # Signed for distribution from the start. A development signature would need a registered device.
+      # Archived unsigned, the export below signs it for the App Store. Signing settings given here would apply
+      # to every pod target too, and a development signature would need a device registered on the account.
       - name: Archive
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild -workspace "$WORKSPACE" -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive > build/archive.log 2>&1 || {
               grep -E "error:|ARCHIVE FAILED" build/archive.log | tail -n 40
