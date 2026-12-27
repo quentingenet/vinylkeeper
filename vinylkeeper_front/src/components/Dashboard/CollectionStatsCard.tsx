@@ -27,6 +27,7 @@ import type { SpinningNowFilters } from "@models/ISpinningNow";
 import styles from "../../styles/pages/Dashboard.module.scss";
 import { useTranslation } from "react-i18next";
 import { localizedCountry } from "@utils/i18n";
+import { BODY_FONT } from "@styles/fonts";
 
 type StatsTab = "eras" | "genres" | "moods" | "pressings" | "community";
 
@@ -160,8 +161,7 @@ export default function CollectionStatsCard({ community, isMobile }: CollectionS
                 textDecoration: "none",
                 fontSize: "1.25rem",
                 fontWeight: 500,
-                fontFamily:
-                  "Roboto,Oswald,  -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+                fontFamily: BODY_FONT,
                 textShadow: "1px 1px 2px rgba(0, 0, 0, 0.5)",
                 display: "inline-block",
                 animation: `${growItem} 1.7s ease-in-out infinite`,

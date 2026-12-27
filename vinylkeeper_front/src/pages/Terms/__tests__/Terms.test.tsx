@@ -3,7 +3,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import Terms, { DELETE_ACCOUNT_ANCHOR } from "../Terms";
-import { TERMS_LAST_UPDATED } from "@components/Modals/ModalTermsVinylKeeper";
+
 
 afterEach(cleanup);
 
@@ -21,7 +21,7 @@ describe("Terms page", () => {
     renderTerms();
 
     expect(screen.getByRole("heading", { level: 1, name: /terms of use and privacy/i })).toBeInTheDocument();
-    expect(screen.getByText(`Last updated: ${TERMS_LAST_UPDATED}`)).toBeInTheDocument();
+    expect(screen.getByText("Last updated: 27 December 2026")).toBeInTheDocument();
     expect(screen.getByText("7. Personal data (GDPR)")).toBeInTheDocument();
   });
 

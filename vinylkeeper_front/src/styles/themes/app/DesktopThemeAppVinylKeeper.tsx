@@ -1,5 +1,6 @@
 import { createTheme } from "@mui/material/styles";
 import { colors } from "@styles/colors";
+import { BODY_FONT } from "@styles/fonts";
 
 const shadow = "0 0 10px rgba(0,0,0,0.6)";
 
@@ -20,7 +21,7 @@ const DesktopThemeAppVinylKeeper = createTheme({
     },
   },
   typography: {
-    fontFamily: "Roboto, Oswald, sans-serif",
+    fontFamily: BODY_FONT,
     h1: {
       color: colors.gold,
       fontSize: "2.8rem",

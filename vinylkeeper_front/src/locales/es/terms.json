@@ -2,13 +2,110 @@
   "modalTitle": "Condiciones de uso de Vinyl Keeper",
   "pageTitle": "Condiciones de uso y privacidad | Vinyl Keeper",
   "heading": "Vinyl Keeper: condiciones de uso y privacidad",
-  "englishOnly": "Estas condiciones están redactadas en inglés, la única versión que hace fe.",
   "lastUpdated": "Última actualización: {{date}}",
+  "readIn": "Leer en",
   "deleteAccount": {
     "title": "Eliminar tu cuenta",
     "steps": "En la app o en vinylkeeper.org: inicia sesión, abre {{settings}}, luego «{{dangerZone}}» y «{{deleteAccount}}», escribe DELETE y confirma. La eliminación es definitiva.",
     "cannotLogIn": "Si no puedes iniciar sesión, escribe a",
     "fromAddress": "desde el correo de la cuenta, pidiendo su eliminación.",
     "whatIsKept": "Lo que se elimina, y lo que se conserva, se indica en la sección 7.6 más abajo."
+  },
+  "text": {
+    "intro": "Vinyl Keeper es una aplicación libre y de código abierto con licencia GPLv3, desarrollada por Quentin Genet, para gestionar, compartir y descubrir colecciones de vinilos, defendiendo la libertad de compartir y modificar el software.",
+    "available": "Disponible en <site>vinylkeeper.org</site>",
+    "sourceCode": "<github>Código fuente (GitHub)</github>",
+    "sections": [
+      {
+        "title": "Información legal",
+        "paragraphs": [
+          "Editor: Quentin Genet, particular. Contacto: <mail>{{email}}</mail>.",
+          "Alojamiento de la API y de su base de datos: Hostinger International Limited, 61 Lordou Vironos Street, 6023 Larnaca, Chipre. Contacto: <hostinger>hostinger.com</hostinger>.",
+          "Alojamiento del sitio web: Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, Estados Unidos. Contacto: <netlify>netlify.com</netlify>, <netlifyMail>privacy@netlify.com</netlifyMail>."
+        ]
+      },
+      {
+        "title": "1. Aceptación de las Condiciones",
+        "paragraphs": [
+          "1.1. Usar Vinyl Keeper (la «Aplicación») supone aceptar sin reservas estas condiciones de uso (las «Condiciones»).",
+          "1.2. Reconoces haber leído estas Condiciones y te comprometes a cumplirlas."
+        ]
+      },
+      {
+        "title": "2. Uso de la Aplicación",
+        "paragraphs": [
+          "2.1. La Aplicación está pensada para un uso personal y no comercial: gestionar, compartir y descubrir colecciones de vinilos.",
+          "2.2. Debes tener al menos 15 años para crear una cuenta."
+        ]
+      },
+      {
+        "title": "3. Estimaciones del valor de las colecciones",
+        "paragraphs": [
+          "3.1. El valor que se muestra para una colección es una estimación orientativa, calculada a partir de los precios que Discogs sugiere para las ediciones que registraste. No es una tasación y depende de la exactitud de tus ediciones y de su estado.",
+          "3.2. Para cualquier decisión sobre el valor de tus discos (venta, seguro), consulta a un profesional."
+        ]
+      },
+      {
+        "title": "4. Tu cuenta, tu contenido y lo que ven los demás",
+        "paragraphs": [
+          "4.1. Te comprometes a dar información exacta al registrarte, a mantener tus credenciales en secreto y a tener una sola cuenta. Comunica a la dirección de contacto anterior cualquier uso de tu cuenta que no hayas autorizado.",
+          "4.2. Eres responsable de lo que añades: nombres de colecciones, discos, lugares del Atlas, denuncias y sus comentarios. No puedes publicar contenido ilegal, ofensivo, difamatorio o engañoso, ni contenido que vulnere los derechos de otras personas, incluida la propiedad intelectual.",
+          "4.3. Lugares del Atlas: solo se pueden proponer lugares públicos y comercios (tiendas de discos, bares, salas, ferias...). No publiques nunca la dirección de un particular.",
+          "4.4. Las colecciones que haces públicas, y tu nombre de usuario, son visibles para los demás miembros. Cualquier persona con el enlace de una colección pública, incluidos los visitantes sin cuenta, puede ver su nombre, su descripción, tu nombre de usuario, una vista previa de sus discos y artistas, y toda tu lista de deseos. Los últimos discos y artistas añadidos por los miembros, con el nombre de usuario de quien los añadió, aparecen en el panel de cada miembro, sea pública o privada la colección en la que se añadieron. El Vinyl Atlas, con sus lugares, es visible para todo el mundo, incluidos los visitantes sin cuenta.",
+          "4.5. Concedes a Vinyl Keeper una licencia gratuita, no exclusiva y mundial para alojar, almacenar y mostrar el contenido que publicas, con el único fin de prestar el servicio. La GPLv3 cubre el código de la Aplicación, no tu contenido.",
+          "4.6. No puedes extraer datos de la Aplicación de forma automatizada (scraping), abusar de su API ni interferir en su funcionamiento.",
+          "4.7. Un contenido ilegal o inapropiado puede denunciarse en <mail>{{email}}</mail>, indicando de qué contenido se trata y por qué. Los miembros también pueden denunciar una colección pública o un lugar erróneo del Atlas desde la Aplicación. El administrador puede corregir o retirar un contenido, y suspender o eliminar una cuenta que incumpla estas Condiciones, sin previo aviso."
+        ]
+      },
+      {
+        "title": "5. Ausencia de garantía",
+        "paragraphs": [
+          "5.1. La Aplicación se ofrece «tal cual» bajo GPLv3, sin garantía de exactitud, fiabilidad o adecuación a un fin concreto.",
+          "5.2. El desarrollador no puede ser considerado responsable de errores, inexactitudes u omisiones, ni de las decisiones tomadas a partir de la Aplicación."
+        ]
+      },
+      {
+        "title": "6. Interrupción del servicio",
+        "paragraphs": [
+          "6.1. La Aplicación puede no estar disponible temporalmente por motivos técnicos o de mantenimiento. El desarrollador no puede ser considerado responsable de estas interrupciones."
+        ]
+      },
+      {
+        "title": "7. Datos personales (RGPD)",
+        "paragraphs": [
+          "7.1. Datos tratados: tu cuenta (dirección de correo electrónico, nombre de usuario, contraseña almacenada cifrada mediante hash, zona horaria, moneda preferida); tu actividad (fechas de tu último inicio de sesión y de tu última visita, número de inicios de sesión); tu contenido (colecciones, discos y ejemplares con su estado, lista de deseos, «me gusta», lugares del Atlas que propones, denuncias y sus comentarios, mensajes de contacto); y, si la conectas, tu cuenta de Discogs (nombre de usuario de Discogs y tokens de acceso, almacenados cifrados) con el historial de tus importaciones.",
+          "7.2. Estos datos solo se usan para ofrecer las funciones de la Aplicación. Nunca se usan con fines publicitarios o de marketing, ni se venden ni se alquilan.",
+          "7.3. Base jurídica: la ejecución del servicio al que te registras (artículo 6.1.b del Reglamento (UE) 2016/679, el RGPD). Los registros técnicos que mantienen la seguridad del servicio se basan en su interés legítimo (artículo 6.1.f).",
+          "7.4. Destinatarios, cada uno solo lo que necesita: Hostinger aloja la API y la base de datos; Netlify aloja el sitio web y ve la dirección IP de los visitantes; OVH envía los correos electrónicos; Discogs responde a las búsquedas (ver 7.5 para una cuenta de Discogs conectada); OpenStreetMap sirve las teselas del mapa que carga tu navegador; Nominatim localiza los lugares del Atlas. Los tipos de cambio del valor de las colecciones (Banco Central Europeo, a través de Frankfurter) no implican ningún dato personal.",
+          "7.5. Discogs: cuando conectas tu cuenta de Discogs, Vinyl Keeper usa la API de Discogs para acceder a la colección y a la wantlist que autorizas. Vinyl Keeper almacena tu nombre de usuario de Discogs y tus tokens de acceso OAuth, estos últimos cifrados. Los discos importados se guardan en tu cuenta de Vinyl Keeper para ofrecer las funciones de gestión de colecciones. Puedes desconectar tu cuenta de Discogs en cualquier momento.",
+          "7.6. Conservación: tus datos se conservan mientras exista tu cuenta. Cuando la eliminas, se eliminan tu cuenta, tus colecciones, tu lista de deseos, tus «me gusta» y tu conexión con Discogs; los lugares del Atlas que propusiste y tus denuncias se mantienen, sin tu nombre. Las copias de seguridad diarias de la base de datos conservan los datos hasta que se sustituyen, y los registros técnicos, que contienen nombres de usuario, se conservan hasta 4 semanas.",
+          "7.7. Cookies: solo cookies estrictamente necesarias para el servicio (sesión y seguridad). Ninguna cookie de seguimiento o publicidad. El almacenamiento local de tu navegador guarda algunas preferencias, como el tutorial ya visto.",
+          "7.8. Tus derechos según el RGPD: acceso, rectificación, supresión (elimina tu cuenta desde la página Ajustes), portabilidad (exporta tus colecciones y tu lista de deseos en CSV u ODS desde la Aplicación, o pide tus datos) y oposición. Puedes desconectar tu cuenta de Discogs en cualquier momento desde la ventana de importación de Discogs, y también quitar Vinyl Keeper de las aplicaciones de tu cuenta de Discogs.",
+          "7.9. Para ejercer estos derechos: <mail>{{email}}</mail>. Si consideras que no se respetan tus derechos, puedes presentar una reclamación ante la autoridad francesa de protección de datos (CNIL) en <cnil>www.cnil.fr</cnil>."
+        ]
+      },
+      {
+        "title": "8. Discogs y otros servicios",
+        "paragraphs": [
+          "8.1. Vinyl Keeper usa la API de Discogs para buscar discos, completar sus datos, estimar el valor de las colecciones e importar colecciones de Discogs.",
+          "8.2. {{discogsDisclaimer}}",
+          "8.3. Datos proporcionados por <discogs>Discogs</discogs>. Todos los derechos sobre las marcas y contenidos de Discogs pertenecen a sus respectivos titulares.",
+          "8.4. Los enlaces de escucha (Spotify, Deezer, YouTube Music) solo abren una búsqueda en estos servicios, que aplican entonces sus propias condiciones."
+        ]
+      },
+      {
+        "title": "9. Cambios en las Condiciones",
+        "paragraphs": [
+          "9.1. El desarrollador puede modificar estas Condiciones. La fecha de arriba indica la última versión, y los cambios importantes se anuncian en la Aplicación o por correo electrónico.",
+          "9.2. Usar la Aplicación después de un cambio supone aceptar las nuevas Condiciones."
+        ]
+      },
+      {
+        "title": "10. Ley aplicable y jurisdicción",
+        "paragraphs": [
+          "10.1. Estas Condiciones se rigen por la ley francesa. Cualquier litigio será competencia exclusiva de los tribunales franceses."
+        ]
+      }
+    ]
   }
 }
