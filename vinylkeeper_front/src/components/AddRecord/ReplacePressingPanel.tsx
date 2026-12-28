@@ -2,8 +2,6 @@ import {
   Alert,
   Box,
   Button,
-  IconButton,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
@@ -59,7 +57,7 @@ export default function ReplacePressingPanel({
           {t("replace.failed")}
         </Alert>
       )}
-      <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
         <Button
           variant="contained"
           onClick={confirm}
@@ -67,15 +65,9 @@ export default function ReplacePressingPanel({
         >
           {t("replace.mine")}
         </Button>
-        <Tooltip title={t("panel.albumDetails")}>
-          <IconButton
-            aria-label={t("panel.albumDetails")}
-            onClick={onDetails}
-            sx={{ color: "text.primary" }}
-          >
-            <InfoOutlinedIcon />
-          </IconButton>
-        </Tooltip>
+        <Button variant="outlined" startIcon={<InfoOutlinedIcon />} onClick={onDetails}>
+          {t("panel.albumDetails")}
+        </Button>
       </Box>
     </Box>
   );

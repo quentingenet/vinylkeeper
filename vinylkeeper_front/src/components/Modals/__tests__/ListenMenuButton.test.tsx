@@ -30,6 +30,7 @@ describe("ListenMenuButton", () => {
     native.platform = "android";
     vi.stubEnv("VITE_SPOTIFY_WEB_URL", "https://open.spotify.com/search");
     vi.stubEnv("VITE_SPOTIFY_MOBILE_URL", "spotify:search");
+    vi.stubEnv("VITE_DEEZER_MOBILE_URL", "");
     vi.stubEnv("VITE_DEEZER_WEB_URL", "https://www.deezer.com/search");
     vi.stubEnv("VITE_YOUTUBE_MUSIC_URL", "https://music.youtube.com/search");
   });
@@ -74,15 +75,33 @@ describe("ListenMenuButton", () => {
     expect(launcher.open).not.toHaveBeenCalled();
   });
 
-  it("on iOS, follows the plain https link: iOS opens the music app it belongs to, or the web page", () => {
+  it("on iOS, asks the system for Deezer, whose search link would open the site", () => {
+    native.platform = "ios";
+    launcher.open.mockResolvedValue({ opened: "app" });
+    openMenu();
+
+    const followed = fireEvent.click(screen.getByRole("menuitem", { name: /Listen on Deezer/ }));
+
+    expect(followed).toBe(false);
+    expect(launcher.open).toHaveBeenCalledWith({
+      url: "deezer://www.deezer.com/search/Miles%20Davis%20Kind%20Of%20Blue",
+      packageName: "deezer.android.app",
+      fallbackUrl: "https://www.deezer.com/search/Miles%20Davis%20Kind%20Of%20Blue",
+    });
+  });
+
+  it.each([
+    ["Spotify", "https://open.spotify.com/search/Miles%20Davis%20Kind%20Of%20Blue"],
+    ["YouTube Music", "https://music.youtube.com/search?q=Miles%20Davis%20Kind%20Of%20Blue"],
+  ])("on iOS, follows the plain https link of %s, which iOS opens in the app", (name, href) => {
     native.platform = "ios";
     openMenu();
 
-    const link = screen.getByRole("menuitem", { name: /Listen on Deezer/ });
+    const link = screen.getByRole("menuitem", { name: new RegExp(`Listen on ${name}`) });
     const followed = fireEvent.click(link);
 
     expect(followed).toBe(true);
-    expect(link).toHaveAttribute("href", "https://www.deezer.com/search/Miles%20Davis%20Kind%20Of%20Blue");
+    expect(link).toHaveAttribute("href", href);
     expect(launcher.open).not.toHaveBeenCalled();
     expect(browser.open).not.toHaveBeenCalled();
   });

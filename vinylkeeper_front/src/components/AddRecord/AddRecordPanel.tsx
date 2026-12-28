@@ -4,11 +4,9 @@ import {
   Box,
   Button,
   FormControl,
-  IconButton,
   InputLabel,
   MenuItem,
   Select,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import FavoriteIcon from "@mui/icons-material/Favorite";
@@ -165,23 +163,9 @@ export default function AddRecordPanel({
         >
           {t("panel.addToWishlist")}
         </Button>
-        <Tooltip
-          title={
-            itemType === "album" ? t("panel.albumDetails") : t("panel.artistDetails")
-          }
-        >
-          <IconButton
-            aria-label={
-              itemType === "album"
-                ? t("panel.albumDetails")
-                : t("panel.artistDetails")
-            }
-            onClick={onDetails}
-            sx={{ color: "text.primary" }}
-          >
-            <InfoOutlinedIcon />
-          </IconButton>
-        </Tooltip>
+        <Button variant="outlined" startIcon={<InfoOutlinedIcon />} onClick={onDetails}>
+          {itemType === "album" ? t("panel.albumDetails") : t("panel.artistDetails")}
+        </Button>
       </Box>
     </Box>
   );

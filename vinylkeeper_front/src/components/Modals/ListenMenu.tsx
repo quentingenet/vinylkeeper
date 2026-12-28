@@ -18,11 +18,10 @@ export default function ListenMenu({ anchorEl, onClose, query }: ListenMenuProps
   const { t } = useTranslation("records");
   const { isMobile } = useDetectMobile();
   // Intent links are for mobile browsers: the WebView of the native app does not open them, the app
-  // asks the system itself. Android: its own plugin (see openInMusicApp). iOS: the plain https link, which
-  // Capacitor hands to the system; iOS opens the music app when it declares the link (universal link),
-  // the web page otherwise
+  // asks the system itself, with its own plugin (see openInMusicApp). On iOS the plugin is only for the
+  // music apps that need it: the others open from the plain https link, which they declare to iOS
   const userAgent = isCapacitorPlatform() ? "" : navigator.userAgent;
-  const opensWithPlugin = getPlatform() === "android";
+  const platformName = getPlatform();
 
   return (
     <AppMenu anchorEl={anchorEl} onClose={onClose}>
@@ -34,7 +33,7 @@ export default function ListenMenu({ anchorEl, onClose, query }: ListenMenuProps
           {...(!isMobile && { target: "_blank", rel: "noopener noreferrer" })}
           onClick={(event) => {
             onClose();
-            if (!opensWithPlugin) return;
+            if (platformName !== "android" && !(platformName === "ios" && platform.iosNeedsAppUrl)) return;
             event.preventDefault();
             void openInMusicApp(platform, query);
           }}

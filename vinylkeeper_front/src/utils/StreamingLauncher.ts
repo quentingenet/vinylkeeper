@@ -3,7 +3,7 @@ import { Browser } from "@capacitor/browser";
 import { nativeLaunch, type NativeLaunch, type StreamingPlatform } from "@services/MusicStreamingService";
 import { logger } from "./logger";
 
-/** The plugin of the Android app (StreamingLauncherPlugin.java): opens the music app, else the browser. */
+/** The plugin of the Android and iOS apps (StreamingLauncherPlugin): opens the music app, else the browser. */
 interface StreamingLauncherPlugin {
   open(options: NativeLaunch): Promise<{ opened: "app" | "browser" }>;
 }

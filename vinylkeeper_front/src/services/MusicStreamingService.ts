@@ -11,9 +11,11 @@ export interface StreamingPlatform {
   // from .env.mobile; without it (a build that has none) the web search link, which the music app
   // opens too, is used.
   nativeUrl?: (query: string) => string | undefined;
+  // The iOS app does not declare the web search page to iOS (universal link), which then opens the site
+  iosNeedsAppUrl?: boolean;
 }
 
-/** What the Android app asks the system to open: the music app first, the web page when it is missing. */
+/** What the Android and iOS apps ask the system to open: the music app first, the web page when it is missing. */
 export interface NativeLaunch {
   url: string;
   packageName: string;
@@ -38,6 +40,8 @@ export const streamingPlatforms: StreamingPlatform[] = [
     // Checked on a phone: the app opens its search screen with deezer://www.deezer.com/search/<query>,
     // and does not resolve deezer://search/<query>
     appUrl: (query) => `deezer://www.deezer.com/search/${query}`,
+    // https://www.deezer.com/.well-known/apple-app-site-association lists tracks and albums, not /search
+    iosNeedsAppUrl: true,
     // The Android app reads the link from .env.mobile (VITE_DEEZER_MOBILE_URL=deezer://www.deezer.com/search),
     // and uses the link above when a build has none
     nativeUrl: (query) =>
@@ -81,7 +85,7 @@ export function streamingHref(platform: StreamingPlatform, query: string, userAg
   );
 }
 
-/** The link the Android app opens in the music app of a platform, the web search page as its fallback. */
+/** The link the Android and iOS apps open in the music app of a platform, the web search page as its fallback. */
 export function nativeLaunch(platform: StreamingPlatform, query: string): NativeLaunch {
   const fallbackUrl = platform.searchUrl(query);
   return {
