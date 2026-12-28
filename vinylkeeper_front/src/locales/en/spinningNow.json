@@ -6,10 +6,13 @@
     "link": "Add your first vinyls",
     "after": "and come back to pick one to play."
   },
-  "intro": "Pick a mood, an era or a genre and find what to put on the turntable.",
+  "intro": "Find what to put on the turntable. Filter by mood, era or genre for more precise results.",
   "moreRecords": "The more records you add, the better your picks get.",
   "notAnalysed": "Moods, eras and genres show up once your records have been analysed.",
   "filters": {
+    "title": "Filters",
+    "show_one": "See {{count}} record",
+    "show_other": "See {{count}} records",
     "mood": "Mood",
     "era": "Era",
     "genre": "Genre",
@@ -32,6 +35,6 @@
     "community": "From all community"
   },
   "hideOwned": "Hide the ones I have",
-  "communityIntro": "Records drawn from the community's public collections and wishlists.",
+  "communityIntro": "Records drawn from the community's public collections and wishlists. The filters also let you search only your own collections.",
   "communityEmpty": "The community has no record to suggest yet."
 }

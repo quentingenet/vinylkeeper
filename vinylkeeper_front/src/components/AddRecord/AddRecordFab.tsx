@@ -1,4 +1,4 @@
-import { Fab, Tooltip } from "@mui/material";
+import { Box, Fab, Tooltip } from "@mui/material";
 import LibraryAddIcon from "@mui/icons-material/LibraryAdd";
 import { useLocation } from "react-router-dom";
 import { useAddRecord } from "@contexts/AddRecordContext";
@@ -22,29 +22,37 @@ export default function AddRecordFab() {
     return null;
 
   return (
-    <Tooltip title={isMobile ? t("dialog.addRecord") : ""} placement="left">
-      <Fab
-        color="primary"
-        variant={isMobile ? "circular" : "extended"}
-        aria-label={t("dialog.addRecord")}
-        onClick={() => openAddRecord()}
-        sx={{
-          position: "fixed",
-          right: { xs: 16, md: 32 },
-          bottom: { xs: "calc(16px + var(--safe-bottom))", md: 32 },
-          gap: 1,
-          backgroundColor: "primary.main",
-          color: colors.deep,
-          fontWeight: "bold",
-          "&:hover": { backgroundColor: colors.goldDark },
-          // Same pulse as the "Add a spot" button of the Atlas map
-          animation: `${growItem} 1.3s infinite`,
-          boxShadow: "0 4px 8px rgba(0,0,0,0.3)",
-        }}
-      >
-        <LibraryAddIcon />
-        {!isMobile && t("dialog.addRecord")}
-      </Fab>
-    </Tooltip>
+    <Box
+      // The scrollbar compensation of the popups, so that the button does not jump when one opens
+      className="mui-fixed"
+      sx={{
+        position: "fixed",
+        zIndex: "fab",
+        right: { xs: 16, md: 32 },
+        bottom: { xs: "calc(16px + var(--safe-bottom))", md: 32 },
+      }}
+    >
+      <Tooltip title={isMobile ? t("dialog.addRecord") : ""} placement="left">
+        <Fab
+          color="primary"
+          variant={isMobile ? "circular" : "extended"}
+          aria-label={t("dialog.addRecord")}
+          onClick={() => openAddRecord()}
+          sx={{
+            gap: 1,
+            backgroundColor: "primary.main",
+            color: colors.deep,
+            fontWeight: "bold",
+            "&:hover": { backgroundColor: colors.goldDark },
+            // Same pulse as the "Add a spot" button of the Atlas map
+            animation: `${growItem} 1.3s infinite`,
+            boxShadow: "0 4px 8px rgba(0,0,0,0.3)",
+          }}
+        >
+          <LibraryAddIcon />
+          {!isMobile && t("dialog.addRecord")}
+        </Fab>
+      </Tooltip>
+    </Box>
   );
 }

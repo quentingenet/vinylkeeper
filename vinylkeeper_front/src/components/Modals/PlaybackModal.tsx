@@ -19,7 +19,7 @@ import { useAddRecord } from "@contexts/AddRecordContext";
 import VinylSpinner from "@components/UI/VinylSpinner";
 import { buildProxyImageUrl } from "@utils/ImageProxyHelper";
 import { fadeInImageStyle, revealImage } from "@utils/ImageFadeIn";
-import StreamingLinksAccordion from "@components/Modals/StreamingLinksAccordion";
+import ListenMenuButton from "@components/Modals/ListenMenuButton";
 import TracklistAccordion from "@components/Modals/TracklistAccordion";
 import PressingSection from "@components/Modals/PressingSection";
 import CollectionPressings from "@components/Modals/CollectionPressings";
@@ -193,11 +193,14 @@ export default function PlaybackModal({
                     <Typography variant="h6" sx={{ fontWeight: "bold", color: "primary.main", mb: 1 }}>
                       {item.title}
                     </Typography>
-                    {onAdd && (
-                      <Button variant="contained" size="small" onClick={onAdd}>
-                        {t("playback.addThis")}
-                      </Button>
-                    )}
+                    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5 }}>
+                      <ListenMenuButton itemTitle={item.title} itemArtist={item.artist} itemType={item.itemType} />
+                      {onAdd && (
+                        <Button variant="contained" size="small" onClick={onAdd}>
+                          {t("playback.addThis")}
+                        </Button>
+                      )}
+                    </Box>
                   </Box>
                 </Box>
 
@@ -255,7 +258,7 @@ export default function PlaybackModal({
                   )}
 
                 {item.itemType === "album" && albumMetadata?.tracklist && (
-                  <TracklistAccordion tracklist={albumMetadata.tracklist} />
+                  <TracklistAccordion tracklist={albumMetadata.tracklist} artist={item.artist || albumMetadata.artist || ""} />
                 )}
 
                 {item.itemType === "artist" && artistMetadata?.biography && (
@@ -296,12 +299,6 @@ export default function PlaybackModal({
                       </Box>
                     </Box>
                   )}
-
-                <StreamingLinksAccordion
-                  itemTitle={item.title}
-                  itemArtist={item.artist}
-                  itemType={item.itemType}
-                />
 
                 {(!albumMetadata?.tracklist && item.itemType === "album") ||
                 (!artistMetadata?.biography && item.itemType === "artist") ? (

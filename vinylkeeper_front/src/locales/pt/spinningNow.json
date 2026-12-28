@@ -6,10 +6,14 @@
     "link": "Adiciona os teus primeiros vinis",
     "after": "e volta para escolher um para ouvir."
   },
-  "intro": "Escolhe um estado de espírito, uma época ou um género e encontra o que pôr no gira-discos.",
+  "intro": "Encontra o que pôr no gira-discos. Filtra por estado de espírito, época ou género para resultados mais precisos.",
   "moreRecords": "Quantos mais discos adicionar, melhores são as sugestões.",
   "notAnalysed": "Os estados de espírito, as épocas e os géneros aparecem depois de os teus discos serem analisados.",
   "filters": {
+    "title": "Filtros",
+    "show_one": "Ver {{count}} disco",
+    "show_other": "Ver {{count}} discos",
+    "show_many": "Ver {{count}} discos",
     "mood": "Estado de espírito",
     "era": "Época",
     "genre": "Género",
@@ -34,6 +38,6 @@
     "community": "De toda a comunidade"
   },
   "hideOwned": "Ocultar os que já tenho",
-  "communityIntro": "Discos tirados das coleções públicas e das listas de desejos da comunidade.",
+  "communityIntro": "Discos tirados das coleções públicas e das listas de desejos da comunidade. Os filtros também permitem procurar só nas tuas coleções.",
   "communityEmpty": "A comunidade ainda não tem discos para sugerir."
 }

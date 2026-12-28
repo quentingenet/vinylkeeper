@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Typography,
   Accordion,
@@ -5,9 +6,13 @@ import {
   AccordionDetails,
   List,
   ListItem,
+  ListItemButton,
   ListItemText,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import ListenMenu from "@components/Modals/ListenMenu";
+import { trackStreamingQuery } from "@services/MusicStreamingService";
 import { colors } from "@styles/colors";
 import { useTranslation } from "react-i18next";
 
@@ -19,10 +24,18 @@ interface Track {
 
 interface TracklistAccordionProps {
   tracklist: Track[];
+  /** Searched with the title of the track in the music apps */
+  artist: string;
 }
 
-export default function TracklistAccordion({ tracklist }: TracklistAccordionProps) {
+/** Discogs lists the headings of a side or a disc among the tracks, without position nor duration */
+const isHeading = (track: Track) => !track.position && !track.duration;
+
+export default function TracklistAccordion({ tracklist, artist }: TracklistAccordionProps) {
   const { t } = useTranslation("records");
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [query, setQuery] = useState("");
+
   return (
     <Accordion
       sx={{
@@ -46,8 +59,8 @@ export default function TracklistAccordion({ tracklist }: TracklistAccordionProp
       </AccordionSummary>
       <AccordionDetails>
         <List sx={{ maxHeight: 200, overflow: "auto", p: 0 }}>
-          {tracklist.map((track, index) => (
-            <ListItem key={index} sx={{ py: 0.5, px: 0 }}>
+          {tracklist.map((track, index) => {
+            const text = (
               <ListItemText
                 primary={
                   <Typography sx={{ color: colors.textLight }}>
@@ -60,9 +73,29 @@ export default function TracklistAccordion({ tracklist }: TracklistAccordionProp
                   </Typography>
                 }
               />
-            </ListItem>
-          ))}
+            );
+            return isHeading(track) ? (
+              <ListItem key={index} sx={{ py: 0.5, px: 1 }}>
+                {text}
+              </ListItem>
+            ) : (
+              <ListItem key={index} disablePadding>
+                <ListItemButton
+                  aria-haspopup="menu"
+                  onClick={(event) => {
+                    setQuery(trackStreamingQuery(track.title, artist));
+                    setAnchorEl(event.currentTarget);
+                  }}
+                  sx={{ py: 0.5, px: 1, gap: 1, borderRadius: 1 }}
+                >
+                  {text}
+                  <PlayArrowIcon sx={{ color: "primary.main" }} />
+                </ListItemButton>
+              </ListItem>
+            );
+          })}
         </List>
+        <ListenMenu anchorEl={anchorEl} onClose={() => setAnchorEl(null)} query={query} />
       </AccordionDetails>
     </Accordion>
   );

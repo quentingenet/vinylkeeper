@@ -31,6 +31,9 @@ vi.mock("@hooks/useDetectMobile", () => ({ default: () => mobileState }));
 const addRecord = vi.hoisted(() => ({ openAddRecord: vi.fn() }));
 vi.mock("@contexts/AddRecordContext", () => ({ useAddRecord: () => addRecord }));
 
+// The wait itself is tested with the button
+vi.mock("@components/SpinningNow/filtersButtonDelay", () => ({ FILTERS_BUTTON_DELAY_MS: 0 }));
+
 vi.mock("@services/SpinningNowApiService", () => ({ spinningNowApiService: api, SPINNING_NOW_PAGE_SIZE: 12 }));
 vi.mock("@components/Modals/PlaybackModal", () => ({
   default: ({ isOpen, item, onAdd }: { isOpen: boolean; item: { title: string } | null; onAdd?: () => void }) =>
@@ -90,6 +93,15 @@ const renderPage = (state?: unknown) =>
     </QueryClientProvider>
   );
 
+const openFilters = async (user = userEvent.setup()) => {
+  await user.click(await screen.findByRole("button", { name: /^Filters/ }));
+  return screen.findByRole("dialog", { name: "Filters" });
+};
+const closeFilters = async (user = userEvent.setup()) => {
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Filters" })).not.toBeInTheDocument());
+};
+
 const lastPick = () => api.pick.mock.calls[api.pick.mock.calls.length - 1];
 /** The shuffle of the last page asked */
 const lastShuffle = (): SpinningNowShuffle => {
@@ -116,8 +128,10 @@ describe("SpinningNow page", () => {
     renderPage();
 
     expect(await screen.findByText("Kind Of Blue")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "From all community" })).not.toBeInTheDocument();
+    await openFilters();
     expect(screen.getByRole("button", { name: "From all community" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Records drawn from the community's public collections and wishlists.")).toBeInTheDocument();
+    expect(screen.getByText(/^Records drawn from the community's public collections and wishlists\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reggae (9)" })).toBeInTheDocument();
     expect(api.getOptions).toHaveBeenCalledWith(COMMUNITY);
     expect(lastPick().slice(0, 3)).toEqual([NO_FILTERS, COMMUNITY, 12]);
@@ -127,6 +141,7 @@ describe("SpinningNow page", () => {
 
   it("never offers to choose among collections in the community", async () => {
     renderPage();
+    await openFilters();
 
     await screen.findByRole("button", { name: "Reggae (9)" });
     expect(screen.queryByRole("button", { name: "Collection" })).not.toBeInTheDocument();
@@ -140,6 +155,7 @@ describe("SpinningNow page", () => {
   ])("names the user's side after their collections (%#)", async (userCollections, label) => {
     api.getOptions.mockResolvedValue({ ...communityOptions, collections: userCollections });
     renderPage();
+    await openFilters();
 
     expect(await screen.findByRole("button", { name: label })).toHaveAttribute("aria-pressed", "false");
   });
@@ -147,6 +163,7 @@ describe("SpinningNow page", () => {
   it("switches to the user's own records and their collections", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFilters(user);
 
     await user.click(await screen.findByRole("button", { name: "My collections" }));
 
@@ -163,6 +180,7 @@ describe("SpinningNow page", () => {
   it("does not apply a filter the other side does not offer, and keeps it for its side", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFilters(user);
 
     await user.click(await screen.findByRole("button", { name: "Reggae (9)" }));
     await waitFor(() => expect(lastPick()[0]).toEqual({ ...NO_FILTERS, genres: ["Reggae"] }));
@@ -182,6 +200,7 @@ describe("SpinningNow page", () => {
   it("hides the records the user has when asked", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFilters(user);
 
     await user.click(await screen.findByRole("switch", { name: "Hide the ones I have" }));
 
@@ -215,6 +234,7 @@ describe("SpinningNow page", () => {
     await user.click(screen.getByRole("button", { name: "2" }));
     await waitFor(() => expect(lastShuffle().page).toBe(2));
 
+    await openFilters(user);
     await user.click(screen.getByRole("button", { name: "Jazz (15)" }));
     await waitFor(() => expect(lastPick()[0]).toEqual({ ...NO_FILTERS, genres: ["Jazz"] }));
     expect(lastShuffle().page).toBe(1);
@@ -233,6 +253,7 @@ describe("SpinningNow page", () => {
   ])("filter groups start expanded unless on mobile (mobile=%s)", async (isMobile, expanded) => {
     mobileState.isMobile = isMobile;
     renderPage({ filters: {} });
+    await openFilters();
 
     for (const title of ["Mood", "Era", "Genre", "Collection"]) {
       expect(await screen.findByRole("button", { name: title })).toHaveAttribute("aria-expanded", expanded);
@@ -242,6 +263,7 @@ describe("SpinningNow page", () => {
   it("hides the collection filter when the user has a single collection", async () => {
     api.getOptions.mockResolvedValue({ ...mineOptions, collections: [collections[0]] });
     renderPage({ filters: {} });
+    await openFilters();
 
     await screen.findByRole("button", { name: "Laid back (2)" });
     expect(screen.queryByRole("button", { name: "Collection" })).not.toBeInTheDocument();
@@ -250,6 +272,7 @@ describe("SpinningNow page", () => {
   it("refetches with the selected filters and can clear them", async () => {
     const user = userEvent.setup();
     renderPage();
+    await openFilters(user);
 
     await user.click(await screen.findByRole("button", { name: "Laid back (12)" }));
     await user.click(screen.getByRole("button", { name: "1970s (20)" }));
@@ -259,6 +282,41 @@ describe("SpinningNow page", () => {
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Laid back (12)" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("counts the filters chosen, sums them up on the page and clears them from there", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await openFilters(user);
+    await user.click(screen.getByRole("button", { name: "Laid back (12)" }));
+    await user.click(screen.getByRole("button", { name: "Jazz (15)" }));
+    await user.click(await screen.findByRole("button", { name: "See 2 records" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeInTheDocument();
+    expect(screen.getByText("Laid back, Jazz")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    await waitFor(() => expect(lastPick()[0]).toEqual(NO_FILTERS));
+  });
+
+  it("keeps the filters open while the side changes, even towards an empty one", async () => {
+    api.getOptions.mockImplementation(async (source: SpinningNowSource) =>
+      source.scope === "mine"
+        ? { total_albums: 0, moods: [], eras: [], genres: [], collections: [] }
+        : communityOptions
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await openFilters(user);
+
+    await user.click(screen.getByRole("button", { name: "My collections" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mood" })).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "From all community" }));
+
+    expect(await screen.findByRole("button", { name: "Mood" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
   });
 
   it("opens the player on a record the user has, without offering to add it", async () => {
@@ -324,6 +382,7 @@ describe("SpinningNow page", () => {
     await user.click(screen.getByRole("button", { name: "Add your first vinyls" }));
     expect(addRecord.openAddRecord).toHaveBeenCalled();
 
+    await openFilters(user);
     await user.click(screen.getByRole("button", { name: "My collection" }));
     expect(await screen.findByText(/No records in your collections yet/)).toBeInTheDocument();
     expect(api.pick.mock.calls.some(([, source]) => source.scope === "mine")).toBe(false);
@@ -341,6 +400,7 @@ describe("SpinningNow page", () => {
     api.getOptions.mockResolvedValue({ total_albums: 1, moods: [], eras: [], genres: [], collections: [] });
     const user = userEvent.setup();
     renderPage();
+    await openFilters(user);
 
     expect(
       await screen.findByText("Moods, eras and genres show up once your records have been analysed.")
@@ -348,12 +408,14 @@ describe("SpinningNow page", () => {
     expect(screen.queryByRole("region", { name: "Mood" })).not.toBeInTheDocument();
     expect(await screen.findByText("Uprising")).toBeInTheDocument();
 
+    await closeFilters(user);
     await user.click(screen.getByRole("button", { name: "Surprise me" }));
     await waitFor(() => expect(screen.getByTestId("playback")).toBeInTheDocument());
   });
 
   it("does not show the analysis hint when filters are available", async () => {
     renderPage();
+    await openFilters();
 
     await screen.findByRole("button", { name: "Laid back (12)" });
     expect(screen.queryByText(/show up once your records have been analysed/)).not.toBeInTheDocument();
@@ -375,6 +437,10 @@ describe("SpinningNow opened from the Dashboard stats", () => {
     expect(api.getOptions).toHaveBeenCalledWith(MINE);
     expect(api.pick.mock.calls[0][0]).toEqual({ ...NO_FILTERS, eras: [1970] });
     expect(api.pick.mock.calls[0][1]).toEqual(MINE);
+    // The page says which filters apply without opening them
+    expect(screen.getByText("1970s")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Filters (1)" })).toBeInTheDocument();
+    await openFilters();
     expect(screen.getByRole("button", { name: "My collections" })).toHaveAttribute("aria-pressed", "true");
   });
 });

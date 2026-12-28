@@ -105,7 +105,7 @@
     "remove": "Retirer ce pressage de la collection"
   },
   "streaming": {
-    "listenOn": "Écouter sur",
+    "listen": "Écouter",
     "listenOnPlatform": "Écouter sur {{platform}}"
   },
   "tracklist": {

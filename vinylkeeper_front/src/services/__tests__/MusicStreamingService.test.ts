@@ -4,6 +4,7 @@ import {
   streamingHref,
   streamingPlatforms,
   streamingQuery,
+  trackStreamingQuery,
   type StreamingPlatform,
 } from "@services/MusicStreamingService";
 
@@ -24,6 +25,18 @@ describe("streamingQuery", () => {
 
   it("searches an artist by name only", () => {
     expect(streamingQuery("Miles Davis", "", "artist")).toBe("Miles%20Davis");
+  });
+});
+
+describe("trackStreamingQuery", () => {
+  it("searches a track by artist and title", () => {
+    expect(trackStreamingQuery("So What", "Miles Davis")).toBe("Miles%20Davis%20So%20What");
+    expect(trackStreamingQuery("Rock & Roll?", "AC/DC")).toBe("AC%2FDC%20Rock%20%26%20Roll%3F");
+  });
+
+  it("searches the title alone on a compilation or without artist", () => {
+    expect(trackStreamingQuery("So What", "Various")).toBe("So%20What");
+    expect(trackStreamingQuery("So What", "")).toBe("So%20What");
   });
 });
 

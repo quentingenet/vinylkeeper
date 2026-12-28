@@ -6,10 +6,14 @@
     "link": "Añade tus primeros vinilos",
     "after": "y vuelve para elegir uno que escuchar."
   },
-  "intro": "Elige un estado de ánimo, una época o un género y encuentra qué poner en el tocadiscos.",
+  "intro": "Encuentra qué poner en el tocadiscos. Filtra por estado de ánimo, época o género para obtener resultados más precisos.",
   "moreRecords": "Cuantos más discos añadas, mejores serán las sugerencias.",
   "notAnalysed": "Los estados de ánimo, las épocas y los géneros aparecen cuando tus discos se han analizado.",
   "filters": {
+    "title": "Filtros",
+    "show_one": "Ver {{count}} disco",
+    "show_other": "Ver {{count}} discos",
+    "show_many": "Ver {{count}} discos",
     "mood": "Estado de ánimo",
     "era": "Época",
     "genre": "Género",
@@ -34,6 +38,6 @@
     "community": "De toda la comunidad"
   },
   "hideOwned": "Ocultar los que tengo",
-  "communityIntro": "Discos sacados de las colecciones públicas y las listas de deseos de la comunidad.",
+  "communityIntro": "Discos sacados de las colecciones públicas y las listas de deseos de la comunidad. Los filtros también permiten buscar solo en tus colecciones.",
   "communityEmpty": "La comunidad todavía no tiene discos que proponer."
 }

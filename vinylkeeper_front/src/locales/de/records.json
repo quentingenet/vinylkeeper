@@ -105,7 +105,7 @@
     "remove": "Diese Pressung aus der Sammlung entfernen"
   },
   "streaming": {
-    "listenOn": "Anhören auf",
+    "listen": "Anhören",
     "listenOnPlatform": "Auf {{platform}} anhören"
   },
   "tracklist": {

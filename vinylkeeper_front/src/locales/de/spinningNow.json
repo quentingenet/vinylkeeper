@@ -6,10 +6,14 @@
     "link": "Füge deine ersten Platten hinzu",
     "after": "und komm zurück, um eine zum Hören auszuwählen."
   },
-  "intro": "Wähle eine Stimmung, eine Epoche oder ein Genre und finde, was auf den Plattenteller kommt.",
+  "intro": "Finde, was auf den Plattenteller kommt. Filtere nach Stimmung, Epoche oder Genre für genauere Ergebnisse.",
   "moreRecords": "Je mehr Platten du hinzufügst, desto besser die Vorschläge.",
   "notAnalysed": "Stimmungen, Epochen und Genres erscheinen, sobald deine Platten analysiert wurden.",
   "filters": {
+    "title": "Filter",
+    "show_one": "{{count}} Platte ansehen",
+    "show_other": "{{count}} Platten ansehen",
+    "show_many": "{{count}} Platten ansehen",
     "mood": "Stimmung",
     "era": "Epoche",
     "genre": "Genre",
@@ -34,6 +38,6 @@
     "community": "Aus der ganzen Community"
   },
   "hideOwned": "Die ausblenden, die ich habe",
-  "communityIntro": "Platten aus den öffentlichen Sammlungen und Wunschlisten der Community.",
+  "communityIntro": "Platten aus den öffentlichen Sammlungen und Wunschlisten der Community. Mit den Filtern kannst du auch nur in deinen Sammlungen suchen.",
   "communityEmpty": "Die Community hat noch keine Platten vorzuschlagen."
 }

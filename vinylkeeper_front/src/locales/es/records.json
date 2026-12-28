@@ -105,7 +105,7 @@
     "remove": "Quitar esta edición de la colección"
   },
   "streaming": {
-    "listenOn": "Escuchar en",
+    "listen": "Escuchar",
     "listenOnPlatform": "Escuchar en {{platform}}"
   },
   "tracklist": {

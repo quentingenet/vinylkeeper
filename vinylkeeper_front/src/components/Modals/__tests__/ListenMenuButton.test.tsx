@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 
 const native = vi.hoisted(() => ({ value: true, platform: "android" as "android" | "ios" }));
 vi.mock("@utils/CapacitorUtils", () => ({
@@ -16,16 +16,14 @@ const browser = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock("@capacitor/browser", () => ({ Browser: browser }));
 vi.mock("@utils/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
 
-import StreamingLinksAccordion from "../StreamingLinksAccordion";
+import ListenMenuButton from "../ListenMenuButton";
 
-// The accordion is folded: its links are hidden until the summary is opened
-const renderAccordion = () => {
-  const view = render(<StreamingLinksAccordion itemTitle="Kind Of Blue" itemArtist="Miles Davis" itemType="album" />);
-  fireEvent.click(screen.getByText("Listen on"));
-  return view;
+const openMenu = () => {
+  render(<ListenMenuButton itemTitle="Kind Of Blue" itemArtist="Miles Davis" itemType="album" />);
+  fireEvent.click(screen.getByRole("button", { name: "Listen" }));
 };
 
-describe("StreamingLinksAccordion in the Android app", () => {
+describe("ListenMenuButton", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     native.value = true;
@@ -42,9 +40,9 @@ describe("StreamingLinksAccordion in the Android app", () => {
 
   it("asks the system for the music app instead of following the link", () => {
     launcher.open.mockResolvedValue({ opened: "app" });
-    renderAccordion();
+    openMenu();
 
-    const notFollowed = fireEvent.click(screen.getByRole("link", { name: /Listen on Spotify/ }));
+    const notFollowed = fireEvent.click(screen.getByRole("menuitem", { name: /Listen on Spotify/ }));
 
     expect(notFollowed).toBe(false);
     expect(launcher.open).toHaveBeenCalledWith({
@@ -56,9 +54,9 @@ describe("StreamingLinksAccordion in the Android app", () => {
 
   it("opens the web page in a Custom Tab when the launcher fails", async () => {
     launcher.open.mockRejectedValue(new Error("not implemented"));
-    renderAccordion();
+    openMenu();
 
-    fireEvent.click(screen.getByRole("link", { name: /Listen on YouTube Music/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Listen on YouTube Music/ }));
 
     await vi.waitFor(() =>
       expect(browser.open).toHaveBeenCalledWith({
@@ -69,23 +67,35 @@ describe("StreamingLinksAccordion in the Android app", () => {
 
   it("keeps a plain link in a browser: no launcher", () => {
     native.value = false;
-    renderAccordion();
+    openMenu();
 
-    fireEvent.click(screen.getByRole("link", { name: /Listen on Spotify/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Listen on Spotify/ }));
 
     expect(launcher.open).not.toHaveBeenCalled();
   });
 
   it("on iOS, follows the plain https link: iOS opens the music app it belongs to, or the web page", () => {
     native.platform = "ios";
-    renderAccordion();
+    openMenu();
 
-    const link = screen.getByRole("link", { name: /Listen on Deezer/ });
+    const link = screen.getByRole("menuitem", { name: /Listen on Deezer/ });
     const followed = fireEvent.click(link);
 
     expect(followed).toBe(true);
     expect(link).toHaveAttribute("href", "https://www.deezer.com/search/Miles%20Davis%20Kind%20Of%20Blue");
     expect(launcher.open).not.toHaveBeenCalled();
     expect(browser.open).not.toHaveBeenCalled();
+  });
+
+  it("shows the platforms only once the button is pressed, and folds them after a choice", async () => {
+    native.value = false;
+    render(<ListenMenuButton itemTitle="Miles Davis" itemArtist="" itemType="artist" />);
+    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Listen" }));
+    expect(screen.getAllByRole("menuitem").map((row) => row.tagName)).toEqual(["A", "A", "A"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Listen on Deezer/ }));
+
+    await waitFor(() => expect(screen.queryByRole("menuitem")).not.toBeInTheDocument());
   });
 });

@@ -105,7 +105,7 @@
     "remove": "Rimuovi questa stampa dalla collezione"
   },
   "streaming": {
-    "listenOn": "Ascolta su",
+    "listen": "Ascolta",
     "listenOnPlatform": "Ascolta su {{platform}}"
   },
   "tracklist": {

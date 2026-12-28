@@ -6,10 +6,14 @@
     "link": "Aggiungi i tuoi primi vinili",
     "after": "e torna a sceglierne uno da ascoltare."
   },
-  "intro": "Scegli un'atmosfera, un'epoca o un genere e trova cosa mettere sul giradischi.",
+  "intro": "Trova cosa mettere sul giradischi. Filtra per atmosfera, epoca o genere per risultati più precisi.",
   "moreRecords": "Più dischi aggiungi, migliori sono i suggerimenti.",
   "notAnalysed": "Atmosfere, epoche e generi compaiono una volta analizzati i tuoi dischi.",
   "filters": {
+    "title": "Filtri",
+    "show_one": "Vedi {{count}} disco",
+    "show_other": "Vedi {{count}} dischi",
+    "show_many": "Vedi {{count}} dischi",
     "mood": "Atmosfera",
     "era": "Epoca",
     "genre": "Genere",
@@ -34,6 +38,6 @@
     "community": "Da tutta la community"
   },
   "hideOwned": "Nascondi quelli che ho",
-  "communityIntro": "Dischi presi dalle collezioni pubbliche e dalle liste dei desideri della community.",
+  "communityIntro": "Dischi presi dalle collezioni pubbliche e dalle liste dei desideri della community. Con i filtri puoi anche cercare solo nelle tue collezioni.",
   "communityEmpty": "La community non ha ancora dischi da proporre."
 }

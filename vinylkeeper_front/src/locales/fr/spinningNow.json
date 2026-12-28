@@ -6,10 +6,14 @@
     "link": "Ajoute tes premiers vinyles",
     "after": "et reviens en choisir un à écouter."
   },
-  "intro": "Choisis une humeur, une époque ou un genre et trouve quoi poser sur la platine.",
+  "intro": "Trouve quoi poser sur la platine. Filtre par humeur, époque ou genre pour des résultats plus précis.",
   "moreRecords": "Plus tu ajoutes de disques, meilleures sont les suggestions.",
   "notAnalysed": "Les humeurs, époques et genres apparaissent une fois tes disques analysés.",
   "filters": {
+    "title": "Filtres",
+    "show_one": "Voir {{count}} disque",
+    "show_other": "Voir {{count}} disques",
+    "show_many": "Voir {{count}} disques",
     "mood": "Humeur",
     "era": "Époque",
     "genre": "Genre",
@@ -34,6 +38,6 @@
     "community": "De toute la communauté"
   },
   "hideOwned": "Masquer ceux que j'ai",
-  "communityIntro": "Des disques tirés des collections publiques et des listes d'envies de la communauté.",
+  "communityIntro": "Des disques tirés des collections publiques et des listes d'envies de la communauté. Les filtres permettent aussi de chercher seulement dans tes collections.",
   "communityEmpty": "La communauté n'a pas encore de disque à proposer."
 }

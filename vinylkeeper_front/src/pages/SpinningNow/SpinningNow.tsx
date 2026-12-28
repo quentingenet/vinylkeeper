@@ -1,17 +1,16 @@
 import { useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Box, Button, Fade, Link, Paper, Typography } from "@mui/material";
+import { Box, Button, Fade, Link, Typography } from "@mui/material";
 import { Casino as CasinoIcon, Shuffle as ShuffleIcon } from "@mui/icons-material";
 import LoadingCenter from "@components/UI/LoadingCenter";
 import EmptyState from "@components/UI/EmptyState";
 import PlaybackModal from "@components/Modals/PlaybackModal";
 import CollectionsPagination from "@components/Collections/CollectionsPagination";
-import FilterChipGroup from "@components/SpinningNow/FilterChipGroup";
 import SpinningNowAlbumCard from "@components/SpinningNow/SpinningNowAlbumCard";
-import SpinningNowScopeToggle from "@components/SpinningNow/SpinningNowScopeToggle";
+import SpinningNowFiltersDialog from "@components/SpinningNow/SpinningNowFiltersDialog";
+import SpinningNowFiltersFab from "@components/SpinningNow/SpinningNowFiltersFab";
 import { formatDecade, formatMoodName } from "@components/SpinningNow/spinningNowLabels";
 import { useSpinningNow } from "@hooks/useSpinningNow";
-import useDetectMobile from "@hooks/useDetectMobile";
 import { spinningNowAlbumToPlaybackItem } from "@utils/toPlaybackItem";
 import { useAddRecord } from "@contexts/AddRecordContext";
 import type { SpinningNowAlbum, SpinningNowFilters } from "@models/ISpinningNow";
@@ -26,9 +25,9 @@ export default function SpinningNow() {
   // The Dashboard stats open this page on the era, genre or mood that was clicked
   const location = useLocation();
   const initialFilters = (location.state as { filters?: Partial<SpinningNowFilters> } | null)?.filters;
+  const spinningNow = useSpinningNow(initialFilters);
   const {
     filters,
-    source,
     options,
     shownSource,
     hasFilters,
@@ -40,16 +39,10 @@ export default function SpinningNow() {
     setPage,
     surprise,
     shuffle,
-    changeScope,
-    changeHideOwned,
-    toggleMood,
-    toggleEra,
-    toggleGenre,
-    toggleCollection,
     clearFilters,
-  } = useSpinningNow(initialFilters);
-  const { isMobile } = useDetectMobile();
+  } = spinningNow;
   const { openAddRecord } = useAddRecord();
+  const [isFiltering, setIsFiltering] = useState(false);
   const [playing, setPlaying] = useState<SpinningNowAlbum | null>(null);
   const playbackItem = useMemo(() => (playing ? spinningNowAlbumToPlaybackItem(playing) : null), [playing]);
   const [surpriseMessage, setSurpriseMessage] = useState<string | null>(null);
@@ -76,15 +69,20 @@ export default function SpinningNow() {
     return <EmptyState message={t("unavailable")} />;
   }
 
-  const { moods, eras, genres, collections } = options;
+  const { collections } = options;
   // What is on screen follows the options shown, not the button just clicked: no flash of the
   // old content under the new scope while its options load
   const isCommunity = shownSource.scope === "community";
   // Only the user's collections holding records are listed
   const ownsRecords = collections.length > 0;
   const results = resultsQuery.data;
-  // Albums just added (or not yet found on Discogs) have no tags until enriched
-  const hasFilterOptions = moods.length + eras.length + genres.length > 0;
+  // The filters live in their popup: the page still says which ones apply
+  const activeFilterLabels = [
+    ...filters.moods.map(formatMoodName),
+    ...filters.eras.map(formatDecade),
+    ...filters.genres,
+    ...collections.filter((c) => filters.collections.includes(c.id)).map((c) => c.name),
+  ];
 
   const addFirstRecords = (
     <>
@@ -104,7 +102,8 @@ export default function SpinningNow() {
         maxWidth: PAGE_MAX_WIDTH,
         mx: "auto",
         px: { xs: 2, md: 3 },
-        pb: 4,
+        // The last records and the pages scroll clear of the two floating buttons
+        pb: { xs: 14, md: 12 },
         boxSizing: "border-box",
       }}
     >
@@ -115,15 +114,8 @@ export default function SpinningNow() {
         {isCommunity ? t("communityIntro") : t("moreRecords")}
       </Typography>
 
-      <SpinningNowScopeToggle
-        source={source}
-        collectionsCount={collections.length}
-        onScopeChange={changeScope}
-        onHideOwnedChange={changeHideOwned}
-      />
-
-      {/* key: switching scope, or hiding owned records, fades the filters and records in, as between
-          the tabs of a shared collection */}
+      {/* key: switching scope, or hiding owned records, fades the records in, as between the tabs of
+          a shared collection */}
       <Fade in key={`${shownSource.scope}-${shownSource.hideOwned}`} timeout={RESULTS_FADE_MS}>
         <Box>
           {/* Without records of their own, the community is still there to pick from */}
@@ -137,108 +129,39 @@ export default function SpinningNow() {
             <EmptyState message={isCommunity ? t("communityEmpty") : addFirstRecords} />
           ) : (
             <>
-              <Paper
-                sx={{
-                  p: { xs: 2, md: 3 },
-                  mb: 3,
-                  backgroundColor: "background.paper",
-                }}
-              >
-                {!hasFilterOptions && (
-                  <Typography variant="body2" sx={{ color: "text.secondary", textAlign: "center" }}>
-                    {t("notAnalysed")}
-                  </Typography>
-                )}
-                <FilterChipGroup
-                  title={t("filters.mood")}
-                  options={moods.map((m) => ({
-                    value: m.name,
-                    label: formatMoodName(m.name),
-                    count: m.albums_count,
-                    tooltip: m.description,
-                  }))}
-                  selected={filters.moods}
-                  onToggle={toggleMood}
-                  defaultExpanded={!isMobile}
-                />
-                <FilterChipGroup
-                  title={t("filters.era")}
-                  options={eras.map((e) => ({
-                    value: e.decade,
-                    label: formatDecade(e.decade),
-                    count: e.albums_count,
-                  }))}
-                  selected={filters.eras}
-                  onToggle={toggleEra}
-                  defaultExpanded={!isMobile}
-                />
-                <FilterChipGroup
-                  title={t("filters.genre")}
-                  options={genres.map((g) => ({
-                    value: g.name,
-                    label: g.name,
-                    count: g.albums_count,
-                  }))}
-                  selected={filters.genres}
-                  onToggle={toggleGenre}
-                  defaultExpanded={!isMobile}
-                />
-                {/* Choosing among collections only makes sense among the user's own, at least two of them */}
-                {!isCommunity && collections.length > 1 && (
-                  <FilterChipGroup
-                    title={t("filters.collection")}
-                    options={collections.map((c) => ({
-                      value: c.id,
-                      label: c.name,
-                      count: c.albums_count,
-                    }))}
-                    selected={filters.collections}
-                    onToggle={toggleCollection}
-                    defaultExpanded={!isMobile}
-                  />
-                )}
-
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: 1.5,
-                    justifyContent: "center",
-                    mt: 2,
-                  }}
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "center", mb: 2 }}>
+                <Button
+                  variant="contained"
+                  startIcon={<CasinoIcon />}
+                  onClick={() => void handleSurprise()}
+                  disabled={surprise.isPending}
                 >
-                  <Button
-                    variant="contained"
-                    startIcon={<CasinoIcon />}
-                    onClick={() => void handleSurprise()}
-                    disabled={surprise.isPending}
-                  >
-                    {t("surprise")}
+                  {t("surprise")}
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<ShuffleIcon />}
+                  onClick={shuffle}
+                  disabled={resultsQuery.isFetching}
+                >
+                  {t("shuffle")}
+                </Button>
+                {hasFilters && (
+                  <Button variant="text" onClick={clearFilters}>
+                    {t("clear")}
                   </Button>
-                  <Button
-                    variant="outlined"
-                    startIcon={<ShuffleIcon />}
-                    onClick={shuffle}
-                    disabled={resultsQuery.isFetching}
-                  >
-                    {t("shuffle")}
-                  </Button>
-                  {hasFilters && (
-                    <Button variant="text" onClick={clearFilters}>
-                      {t("clear")}
-                    </Button>
-                  )}
-                </Box>
-                {surpriseMessage && (
-                  <Typography
-                    role="status"
-                    variant="body2"
-                    sx={{ color: "text.secondary", textAlign: "center", mt: 2 }}
-                  >
-                    {surpriseMessage}
-                  </Typography>
                 )}
-              </Paper>
+              </Box>
+              {hasFilters && (
+                <Typography variant="body2" sx={{ color: "primary.main", textAlign: "center", mb: 2 }}>
+                  {activeFilterLabels.join(", ")}
+                </Typography>
+              )}
+              {surpriseMessage && (
+                <Typography role="status" variant="body2" sx={{ color: "text.secondary", textAlign: "center", mb: 2 }}>
+                  {surpriseMessage}
+                </Typography>
+              )}
 
               {results && (
                 <Typography
@@ -287,6 +210,14 @@ export default function SpinningNow() {
           )}
         </Box>
       </Fade>
+
+      <SpinningNowFiltersFab activeCount={activeFilterLabels.length} onClick={() => setIsFiltering(true)} />
+      <SpinningNowFiltersDialog
+        open={isFiltering}
+        onClose={() => setIsFiltering(false)}
+        options={options}
+        spinningNow={spinningNow}
+      />
 
       <PlaybackModal
         isOpen={playing !== null}

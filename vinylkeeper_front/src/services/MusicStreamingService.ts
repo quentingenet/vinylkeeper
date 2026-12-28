@@ -57,6 +57,15 @@ export function streamingQuery(title: string, artist: string, itemType: "album" 
   return encodeURIComponent(Array.from(new Set(parts)).join(" "));
 }
 
+// What Discogs credits a compilation to: no music app knows it as an artist
+const COMPILATION_ARTIST = /^various( artists)?$/i;
+
+/** "Artist Track" for one track of an album, encoded for a URL. */
+export function trackStreamingQuery(trackTitle: string, artist: string): string {
+  const name = artist.trim();
+  return encodeURIComponent([COMPILATION_ARTIST.test(name) ? "" : name, trackTitle.trim()].filter(Boolean).join(" "));
+}
+
 /**
  * Link to the search of a platform. In an Android browser, an intent link opens the app when it is
  * installed and the web page otherwise; elsewhere the web page (iOS opens the app itself for the
