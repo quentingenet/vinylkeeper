@@ -244,5 +244,8 @@
     "send": "Melden",
     "thanks": "Danke, ein Admin prüft diese Sammlung.",
     "failed": "Die Meldung konnte nicht gesendet werden. Bitte versuche es später erneut."
+  },
+  "block": {
+    "action": "Dieses Mitglied blockieren"
   }
 }

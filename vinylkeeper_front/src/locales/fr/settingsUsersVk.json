@@ -78,5 +78,34 @@
     "title": "Noter l'application",
     "description": "Ta note et ton avis sur Google Play aident d'autres collectionneurs à découvrir Vinyl Keeper.",
     "button": "Noter sur Google Play"
+  },
+  "blocking": {
+    "section": {
+      "title": "Membres bloqués",
+      "description": "Les membres que vous avez bloqués. Vous ne voyez plus les collections publiques, wishlists et ajouts l'un de l'autre, et ils n'en sont pas informés.",
+      "empty": "Vous n'avez bloqué personne.",
+      "since": "Bloqué le {{date}}",
+      "loadError": "Impossible de charger les membres bloqués."
+    },
+    "block": {
+      "title": "Bloquer {{name}} ?",
+      "intro": "Une fois confirmé :",
+      "effects": {
+        "hidden": "{{name}} et vous ne voyez plus les collections publiques, wishlists et ajouts récents l'un de l'autre, dans Community, sur le tableau de bord et dans Spinning now.",
+        "likes": "Les likes entre vous sont retirés, et aucun de vous ne peut liker les collections de l'autre.",
+        "notTold": "{{name}} n'en est pas informé. Les admins peuvent voir les blocages pour la sécurité de la communauté.",
+        "unchanged": "Les liens partagés hors de l'app et les lieux du Vinyl Atlas ne changent pas.",
+        "undo": "Vous pouvez débloquer {{name}} à tout moment dans les Paramètres."
+      },
+      "confirm": "Bloquer",
+      "failed": "Impossible de bloquer ce membre. Réessayez plus tard."
+    },
+    "unblock": {
+      "action": "Débloquer",
+      "title": "Débloquer {{name}} ?",
+      "text": "{{name}} et vous verrez de nouveau les collections publiques, wishlists et ajouts l'un de l'autre. Les likes retirés ne reviennent pas. {{name}} n'en est pas informé.",
+      "confirm": "Débloquer",
+      "failed": "Impossible de débloquer ce membre. Réessayez plus tard."
+    }
   }
 }

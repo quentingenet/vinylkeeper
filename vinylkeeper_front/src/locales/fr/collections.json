@@ -244,5 +244,8 @@
     "send": "Signaler",
     "thanks": "Merci, un admin va vérifier cette collection.",
     "failed": "Le signalement n'a pas pu être envoyé. Réessaie plus tard."
+  },
+  "block": {
+    "action": "Bloquer ce membre"
   }
 }

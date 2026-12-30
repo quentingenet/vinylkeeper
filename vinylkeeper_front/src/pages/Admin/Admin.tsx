@@ -27,6 +27,7 @@ import ModerationDetailDialog from "@components/Admin/ModerationDetailDialog";
 import PlaceReportsPanel from "@components/Admin/PlaceReportsPanel";
 import CollectionReportsPanel from "@components/Admin/CollectionReportsPanel";
 import DiscogsUsagePanel from "@components/Admin/DiscogsUsagePanel";
+import UserBlocksPanel from "@components/Admin/UserBlocksPanel";
 import AdminSpotEditDialog from "@components/Admin/AdminSpotEditDialog";
 import RemoveSpotDialog from "@components/Admin/RemoveSpotDialog";
 import { ADMIN_LIVE_QUERY, getStatusChip, formatDate, tablePaginationSx } from "@components/Admin/adminUtils";
@@ -149,6 +150,8 @@ const Admin: React.FC = () => {
       <PlaceReportsPanel />
 
       <CollectionReportsPanel />
+
+      <UserBlocksPanel />
 
       <DiscogsUsagePanel />
 

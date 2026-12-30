@@ -191,14 +191,23 @@ pub trait DashboardRepository: Send + Sync {
 
     fn site_counts(&self) -> impl Future<Output = Result<SiteCounts, AppError>> + Send;
 
-    /// The album of the collection row changed last
-    fn latest_album(&self) -> impl Future<Output = Result<Option<Addition>, AppError>> + Send;
+    /// The album of the collection row changed last, none of a member blocked by or blocking the
+    /// viewer
+    fn latest_album(
+        &self,
+        viewer_id: i32,
+    ) -> impl Future<Output = Result<Option<Addition>, AppError>> + Send;
 
-    fn latest_artist(&self) -> impl Future<Output = Result<Option<Addition>, AppError>> + Send;
+    fn latest_artist(
+        &self,
+        viewer_id: i32,
+    ) -> impl Future<Output = Result<Option<Addition>, AppError>> + Send;
 
-    /// The albums changed last, one per work, without the work of the album given
+    /// The albums changed last, one per work, without the work of the album given, none of a
+    /// member blocked by or blocking the viewer
     fn recent_albums(
         &self,
+        viewer_id: i32,
         without_work_of: Option<i32>,
         limit: i64,
     ) -> impl Future<Output = Result<Vec<Addition>, AppError>> + Send;
@@ -313,10 +322,12 @@ impl<D: DashboardRepository, S: SpinningNowRepository> DashboardService<D, S> {
         let dashboard = &self.dashboard;
         let member = dashboard.member_counts(member_id).await?;
         let site = dashboard.site_counts().await?;
-        let latest_album = dashboard.latest_album().await?;
-        let latest_artist = dashboard.latest_artist().await?;
+        let latest_album = dashboard.latest_album(member_id).await?;
+        let latest_artist = dashboard.latest_artist(member_id).await?;
         let without = latest_album.as_ref().map(|album| album.id);
-        let recent = dashboard.recent_albums(without, RECENT_ALBUMS).await?;
+        let recent = dashboard
+            .recent_albums(member_id, without, RECENT_ALBUMS)
+            .await?;
         let own = |addition: Addition, kind| {
             let mut shown = shown(addition, kind)?;
             if shown.username == username {

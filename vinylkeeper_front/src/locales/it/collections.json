@@ -244,5 +244,8 @@
     "send": "Segnala",
     "thanks": "Grazie, un admin controllerà questa collezione.",
     "failed": "Impossibile inviare la segnalazione. Riprova più tardi."
+  },
+  "block": {
+    "action": "Blocca questo utente"
   }
 }

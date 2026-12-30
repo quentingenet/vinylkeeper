@@ -10,6 +10,7 @@ use vinylkeeper_application::dashboard::{
 use vinylkeeper_application::error::AppError;
 use vinylkeeper_domain::spinning::LabelCount;
 
+use crate::blocks::not_blocked;
 use crate::works::work_key;
 
 /// Every pressing the member keeps, once however many collections hold it
@@ -257,28 +258,34 @@ impl DashboardRepository for PgDashboardRepository {
         })
     }
 
-    async fn latest_album(&self) -> Result<Option<Addition>, AppError> {
+    async fn latest_album(&self, viewer_id: i32) -> Result<Option<Addition>, AppError> {
         let row: Option<AdditionRow> = sqlx::query_as(concat!(
             "SELECT a.id, a.title, u.username, ca.updated_at, a.image_url, ",
             "a.external_album_id AS external_id FROM albums a ",
             "JOIN collection_album ca ON ca.album_id = a.id ",
             "JOIN collections c ON c.id = ca.collection_id JOIN users u ON u.id = c.owner_id ",
-            "WHERE ca.updated_at IS NOT NULL ORDER BY ca.updated_at DESC LIMIT 1",
+            "WHERE ca.updated_at IS NOT NULL AND ",
+            not_blocked!("$1", "c.owner_id"),
+            "ORDER BY ca.updated_at DESC LIMIT 1",
         ))
+        .bind(viewer_id)
         .fetch_optional(&self.pool)
         .await
         .map_err(AppError::unexpected)?;
         Ok(row.map(Addition::from))
     }
 
-    async fn latest_artist(&self) -> Result<Option<Addition>, AppError> {
+    async fn latest_artist(&self, viewer_id: i32) -> Result<Option<Addition>, AppError> {
         let row: Option<AdditionRow> = sqlx::query_as(concat!(
             "SELECT ar.id, ar.title, u.username, cr.updated_at, ar.image_url, ",
             "ar.external_artist_id AS external_id FROM artists ar ",
             "JOIN collection_artist cr ON cr.artist_id = ar.id ",
             "JOIN collections c ON c.id = cr.collection_id JOIN users u ON u.id = c.owner_id ",
-            "WHERE cr.updated_at IS NOT NULL ORDER BY cr.updated_at DESC LIMIT 1",
+            "WHERE cr.updated_at IS NOT NULL AND ",
+            not_blocked!("$1", "c.owner_id"),
+            "ORDER BY cr.updated_at DESC LIMIT 1",
         ))
+        .bind(viewer_id)
         .fetch_optional(&self.pool)
         .await
         .map_err(AppError::unexpected)?;
@@ -287,6 +294,7 @@ impl DashboardRepository for PgDashboardRepository {
 
     async fn recent_albums(
         &self,
+        viewer_id: i32,
         without_work_of: Option<i32>,
         limit: i64,
     ) -> Result<Vec<Addition>, AppError> {
@@ -302,7 +310,8 @@ impl DashboardRepository for PgDashboardRepository {
             work_key!(),
             " NOT IN (",
             "SELECT coalesce(x.external_master_id, 'release:' || x.id::text) FROM albums x ",
-            "WHERE x.id = $1)) ",
+            "WHERE x.id = $1)) AND ",
+            not_blocked!("$3", "c.owner_id"),
             "ORDER BY ",
             work_key!(),
             ", ca.updated_at DESC) r ON r.album_id = a.id ",
@@ -310,6 +319,7 @@ impl DashboardRepository for PgDashboardRepository {
         ))
         .bind(without_work_of)
         .bind(limit)
+        .bind(viewer_id)
         .fetch_all(&self.pool)
         .await
         .map_err(AppError::unexpected)?;

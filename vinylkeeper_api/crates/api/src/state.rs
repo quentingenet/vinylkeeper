@@ -7,6 +7,7 @@ use sqlx::PgPool;
 use vinylkeeper_application::account::AccountService;
 use vinylkeeper_application::atlas::AtlasService;
 use vinylkeeper_application::auth::AuthService;
+use vinylkeeper_application::blocks::BlockService;
 use vinylkeeper_application::collection_edits::CollectionEditService;
 use vinylkeeper_application::collection_reports::CollectionReportService;
 use vinylkeeper_application::collections::CollectionService;
@@ -32,6 +33,7 @@ use vinylkeeper_application::spots::SpotService;
 use vinylkeeper_application::wishlist::WishlistService;
 use vinylkeeper_domain::discogs_usage::DiscogsSource;
 use vinylkeeper_infrastructure::atlas::PgAtlasRepository;
+use vinylkeeper_infrastructure::blocks::PgBlockRepository;
 use vinylkeeper_infrastructure::collection_edits::PgCollectionEditRepository;
 use vinylkeeper_infrastructure::collection_reports::PgCollectionReportRepository;
 use vinylkeeper_infrastructure::collections::PgCollectionRepository;
@@ -125,6 +127,7 @@ pub struct AppState {
     pub moderation: Arc<Moderation>,
     pub place_reports: Arc<PlaceReports>,
     pub collections: Arc<CollectionService<PgCollectionRepository>>,
+    pub blocks: Arc<BlockService<PgBlockRepository>>,
     pub collection_edits: Arc<CollectionEditService<PgCollectionEditRepository>>,
     pub shared: Arc<SharedCollectionService<PgCollectionRepository, PgWishlistRepository>>,
     pub wishlist: Arc<WishlistService<PgWishlistRepository>>,
@@ -180,6 +183,7 @@ impl AppState {
                 PgModerationRepository::new(pool.clone()),
                 mailer.clone(),
             )),
+            blocks: Arc::new(BlockService::new(PgBlockRepository::new(pool.clone()))),
             collections: Arc::new(CollectionService::new(PgCollectionRepository::new(
                 pool.clone(),
             ))),

@@ -545,7 +545,14 @@ export default function CollectionDetails() {
           >
             {collectionDetails.name || "Collection"}
           </Typography>
-          {canReport && <CollectionReportMenu collectionId={collectionId} collectionName={collectionDetails.name} />}
+          {canReport && (
+            <CollectionReportMenu
+              collectionId={collectionId}
+              collectionName={collectionDetails.name}
+              ownerUuid={collectionDetails.owner?.user_uuid}
+              ownerUsername={collectionDetails.owner?.username}
+            />
+          )}
         </Box>
         <Typography variant="body1" sx={{ color: "text.secondary", marginBottom: "16px" }}>
           {collectionDetails.description || t("details.noDescription")}

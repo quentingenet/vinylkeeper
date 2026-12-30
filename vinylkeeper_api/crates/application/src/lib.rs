@@ -4,6 +4,7 @@
 pub mod account;
 pub mod atlas;
 pub mod auth;
+pub mod blocks;
 pub mod collection_edits;
 pub mod collection_reports;
 pub mod collections;

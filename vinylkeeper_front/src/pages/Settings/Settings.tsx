@@ -29,6 +29,7 @@ import DangerZoneSection from "@components/Settings/DangerZoneSection";
 import CurrencySection from "@components/Settings/CurrencySection";
 import LanguageSection from "@components/Settings/LanguageSection";
 import AndroidAppSection from "@components/Settings/AndroidAppSection";
+import BlockedMembersSection from "@components/Settings/BlockedMembersSection";
 
 type SettingsTab = "profile" | "app";
 
@@ -161,6 +162,7 @@ export default function Settings() {
         <EmailSection email={settingsUser.email} isEmailConfirmed={settingsUser.is_email_confirmed} />
       )}
       <ChangePasswordSection />
+      <BlockedMembersSection />
       <DangerZoneSection />
       </>
       ) : (

@@ -114,6 +114,8 @@ pub struct SearchResults {
 pub struct Visibility {
     pub is_public: bool,
     pub owner_id: i32,
+    /// The viewer or the owner blocked the other
+    pub blocked: bool,
 }
 
 /// Likes of a collection, and whether the viewer is among them
@@ -131,9 +133,11 @@ pub trait CollectionRepository: Send + Sync {
         viewer_id: i32,
     ) -> impl Future<Output = Result<Option<CollectionDetails>, AppError>> + Send;
 
+    /// Whether the collection shows, and whether its owner and the viewer are blocked either way
     fn visibility(
         &self,
         id: i32,
+        viewer_id: i32,
     ) -> impl Future<Output = Result<Option<Visibility>, AppError>> + Send;
 
     /// The keys of one page of works, in the given order, ties by key
@@ -291,6 +295,9 @@ impl<R: CollectionRepository> CollectionService<R> {
                 collection_id,
             });
         }
+        if collection.owner_id != member_id {
+            self.ensure_visible(member_id, collection_id).await?;
+        }
         Ok(collection)
     }
 
@@ -393,14 +400,21 @@ impl<R: CollectionRepository> CollectionService<R> {
 
     /// 404 for an unknown collection, 403 for a private one of another member
     async fn ensure_visible(&self, member_id: i32, collection_id: i32) -> Result<(), AppError> {
-        let visibility =
-            self.repository
-                .visibility(collection_id)
-                .await?
-                .ok_or(AppError::ResourceNotFound {
-                    resource: "Collection",
-                    id: i64::from(collection_id),
-                })?;
+        let visibility = self
+            .repository
+            .visibility(collection_id, member_id)
+            .await?
+            .ok_or(AppError::ResourceNotFound {
+                resource: "Collection",
+                id: i64::from(collection_id),
+            })?;
+        // As if it did not exist: the blocked member is not told
+        if visibility.blocked {
+            return Err(AppError::ResourceNotFound {
+                resource: "Collection",
+                id: i64::from(collection_id),
+            });
+        }
         if visibility.is_public || visibility.owner_id == member_id {
             Ok(())
         } else {

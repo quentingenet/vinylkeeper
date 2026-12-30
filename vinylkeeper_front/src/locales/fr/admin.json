@@ -145,5 +145,17 @@
       "spam": "Spam",
       "other": "Autre"
     }
+  },
+  "userBlocks": {
+    "title": "Blocages entre membres ({{total}})",
+    "description": "Les 200 derniers blocages. Les membres n'en sont pas informés et aucun e-mail n'est envoyé.",
+    "loading": "Chargement des blocages",
+    "loadError": "Impossible de charger les blocages.",
+    "empty": "Aucun membre n'en a bloqué un autre.",
+    "columns": {
+      "blocker": "Bloqué par",
+      "blocked": "Membre bloqué",
+      "date": "Date"
+    }
   }
 }

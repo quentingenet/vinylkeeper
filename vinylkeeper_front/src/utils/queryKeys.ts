@@ -39,6 +39,7 @@ export const queryKeys = {
     allPlaceReports: () => ["place-reports"] as const,
     collectionReports: (status: string, page: number) => ["collection-reports", status, page] as const,
     allCollectionReports: () => ["collection-reports"] as const,
+    userBlocks: () => ["user-blocks"] as const,
   },
   dashboard: {
     stats: () => ["dashboard-stats"] as const,
@@ -68,6 +69,7 @@ export const queryKeys = {
     all: () => ["userSettings"] as const,
     forUser: (userUuid: string | undefined) => ["userSettings", userUuid] as const,
   },
+  blockedMembers: (userUuid: string | undefined) => ["blockedMembers", userUuid] as const,
   ownedPressingsAll: () => ["ownedPressings"] as const,
   ownedPressings: (externalId: string) => ["ownedPressings", externalId] as const,
   discogsImport: {

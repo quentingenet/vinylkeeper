@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { currentLanguage, type AppLanguage } from "@utils/i18n";
 
 // The day of the latest version of the terms, as YYYY-MM-DD: shown in the words of each language
-export const TERMS_LAST_UPDATED = "2026-12-27";
+export const TERMS_LAST_UPDATED = "2026-12-30";
 
 /** The date of the terms in the words of their language: "27 December 2026", "27 décembre 2026". */
 export function formatTermsDate(language: AppLanguage): string {

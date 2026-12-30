@@ -64,6 +64,13 @@ export interface PasswordChangeData {
   confirmPassword: string;
 }
 
+/** A member the user blocked: neither sees the public collections, additions or likes of the other */
+export interface BlockedMember {
+  username: string;
+  user_uuid: string;
+  blocked_at: string;
+}
+
 export interface ContactMessageData {
   subject: string;
   message: string;
@@ -277,6 +284,18 @@ export class UserApiService extends BaseApiService {
     }
   }
 
+  async getBlockedMembers(): Promise<BlockedMember[]> {
+    return this.get<BlockedMember[]>("/users/me/blocks");
+  }
+
+  async blockMember(userUuid: string): Promise<void> {
+    await this.post<void>(`/users/me/blocks/${encodeURIComponent(userUuid)}`);
+  }
+
+  async unblockMember(userUuid: string): Promise<void> {
+    await this.delete<void>(`/users/me/blocks/${encodeURIComponent(userUuid)}`);
+  }
+
   async sendContactMessage(data: ContactMessageData): Promise<ContactMessageResponse> {
     try {
       return await this.post<ContactMessageResponse>("/users/contact", {
@@ -309,4 +328,7 @@ export const userApiService = {
   setLanguage: (language: LanguagePreference) => userApiServiceInstance.setLanguage(language),
   deleteAccount: () => userApiServiceInstance.deleteAccount(),
   sendContactMessage: (data: ContactMessageData) => userApiServiceInstance.sendContactMessage(data),
+  getBlockedMembers: () => userApiServiceInstance.getBlockedMembers(),
+  blockMember: (userUuid: string) => userApiServiceInstance.blockMember(userUuid),
+  unblockMember: (userUuid: string) => userApiServiceInstance.unblockMember(userUuid),
 };

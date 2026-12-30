@@ -78,5 +78,34 @@
     "title": "App bewerten",
     "description": "Deine Bewertung und Rezension bei Google Play helfen anderen Sammlern, Vinyl Keeper zu entdecken.",
     "button": "Bei Google Play bewerten"
+  },
+  "blocking": {
+    "section": {
+      "title": "Blockierte Mitglieder",
+      "description": "Die Mitglieder, die du blockiert hast. Ihr seht die öffentlichen Sammlungen, Wunschlisten und Neuzugänge des anderen nicht mehr, und sie werden nicht benachrichtigt.",
+      "empty": "Du hast niemanden blockiert.",
+      "since": "Blockiert am {{date}}",
+      "loadError": "Die blockierten Mitglieder konnten nicht geladen werden."
+    },
+    "block": {
+      "title": "{{name}} blockieren?",
+      "intro": "Nach der Bestätigung:",
+      "effects": {
+        "hidden": "Du und {{name}} seht die öffentlichen Sammlungen, Wunschlisten und Neuzugänge des anderen nicht mehr, weder in Community noch im Dashboard oder in Spinning now.",
+        "likes": "Likes zwischen euch werden entfernt, und keiner kann die Sammlungen des anderen liken.",
+        "notTold": "{{name}} wird nicht benachrichtigt. Admins können Blockierungen sehen, um die Community zu schützen.",
+        "unchanged": "Außerhalb der App geteilte Links und Orte im Vinyl Atlas bleiben unverändert.",
+        "undo": "Du kannst die Blockierung von {{name}} jederzeit in den Einstellungen aufheben."
+      },
+      "confirm": "Blockieren",
+      "failed": "Das Mitglied konnte nicht blockiert werden. Bitte versuche es später erneut."
+    },
+    "unblock": {
+      "action": "Blockierung aufheben",
+      "title": "Blockierung von {{name}} aufheben?",
+      "text": "Du und {{name}} seht die öffentlichen Sammlungen, Wunschlisten und Neuzugänge des anderen wieder. Entfernte Likes kommen nicht zurück. {{name}} wird nicht benachrichtigt.",
+      "confirm": "Aufheben",
+      "failed": "Die Blockierung konnte nicht aufgehoben werden. Bitte versuche es später erneut."
+    }
   }
 }

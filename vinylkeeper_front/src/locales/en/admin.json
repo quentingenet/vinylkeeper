@@ -141,5 +141,17 @@
       "spam": "Spam",
       "other": "Other"
     }
+  },
+  "userBlocks": {
+    "title": "Blocks between members ({{total}})",
+    "description": "The latest 200 blocks. Members are not told, and no email is sent.",
+    "loading": "Loading blocks",
+    "loadError": "The blocks could not be loaded.",
+    "empty": "No member has blocked another.",
+    "columns": {
+      "blocker": "Blocked by",
+      "blocked": "Blocked member",
+      "date": "Date"
+    }
   }
 }

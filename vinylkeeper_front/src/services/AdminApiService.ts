@@ -140,6 +140,13 @@ export interface DiscogsUsageTotals {
   capacity: number;
 }
 
+/** A member blocked another one */
+export interface UserBlock {
+  blocker_username: string;
+  blocked_username: string;
+  blocked_at: string;
+}
+
 export interface DiscogsUsage {
   current_hour: DiscogsUsageTotals;
   last_24_hours: DiscogsUsageTotals;
@@ -193,6 +200,11 @@ class AdminApiService extends BaseApiService {
   }
 
   /** Calls made to the Discogs API in the current hour and the last 24 hours */
+  /** The latest blocks between members, latest first */
+  async getUserBlocks(): Promise<UserBlock[]> {
+    return this.get<UserBlock[]>("/vk-admin/user-blocks");
+  }
+
   async getDiscogsUsage(): Promise<DiscogsUsage> {
     return this.get<DiscogsUsage>("/vk-admin/discogs-usage");
   }

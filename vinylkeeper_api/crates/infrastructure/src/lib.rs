@@ -3,6 +3,7 @@
 
 pub mod advisory_lock;
 pub mod atlas;
+pub mod blocks;
 mod catalog;
 pub mod collection_edits;
 pub mod collection_reports;

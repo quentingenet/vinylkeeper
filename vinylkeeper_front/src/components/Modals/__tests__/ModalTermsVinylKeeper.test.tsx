@@ -31,9 +31,9 @@ describe("ModalTermsVinylKeeper", () => {
   it("is dated of the version that tells it, in the words of its language", () => {
     render(<ModalTermsVinylKeeper openTermsModal setOpenTermsModal={vi.fn()} />);
 
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-27");
-    expect(screen.getByText("Last updated: 27 December 2026")).toBeInTheDocument();
-    expect(formatTermsDate("fr")).toBe("27 décembre 2026");
+    expect(TERMS_LAST_UPDATED).toBe("2026-12-30");
+    expect(screen.getByText("Last updated: 30 December 2026")).toBeInTheDocument();
+    expect(formatTermsDate("fr")).toBe("30 décembre 2026");
   });
 
   it("no longer says that only the English version applies", () => {
@@ -52,7 +52,7 @@ describe("ModalTermsVinylKeeper", () => {
     fireEvent.click(within(picker).getByText("Français"));
 
     expect(screen.getByText("7. Données personnelles (RGPD)")).toBeInTheDocument();
-    expect(screen.getByText("Dernière mise à jour : 27 décembre 2026")).toBeInTheDocument();
+    expect(screen.getByText("Dernière mise à jour : 30 décembre 2026")).toBeInTheDocument();
     expect(
       within(screen.getByRole("group", { name: "Lire en" })).getByRole("button", { name: "Français" })
     ).toHaveAttribute("aria-pressed", "true");

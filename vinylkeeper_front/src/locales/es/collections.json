@@ -244,5 +244,8 @@
     "send": "Denunciar",
     "thanks": "Gracias, un admin revisará esta colección.",
     "failed": "No se pudo enviar la denuncia. Inténtalo más tarde."
+  },
+  "block": {
+    "action": "Bloquear a este usuario"
   }
 }

@@ -9,6 +9,7 @@ use vinylkeeper_domain::collections::SharedItem;
 use vinylkeeper_domain::discogs::{DiscogsReference, EntityKind};
 use vinylkeeper_domain::wishlist::{Wish, WishedPressing, WishlistCard};
 
+use crate::blocks::not_blocked;
 use crate::catalog;
 use crate::works::work_key;
 
@@ -194,11 +195,14 @@ impl WishlistRepository for PgWishlistRepository {
             .map_err(AppError::unexpected)
     }
 
-    async fn has_public_collections(&self, member_id: i32) -> Result<bool, AppError> {
-        sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM collections WHERE owner_id = $1 AND is_public IS TRUE)",
-        )
+    async fn shows_wishlist_to(&self, member_id: i32, viewer_id: i32) -> Result<bool, AppError> {
+        sqlx::query_scalar(concat!(
+            "SELECT EXISTS (SELECT 1 FROM collections WHERE owner_id = $1 AND is_public IS TRUE) ",
+            "AND ",
+            not_blocked!("$2", "$1"),
+        ))
         .bind(member_id)
+        .bind(viewer_id)
         .fetch_one(&self.pool)
         .await
         .map_err(AppError::unexpected)

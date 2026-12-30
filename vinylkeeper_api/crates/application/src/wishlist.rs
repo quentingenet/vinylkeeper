@@ -21,9 +21,11 @@ pub trait WishlistRepository: Send + Sync {
         user_uuid: &str,
     ) -> impl Future<Output = Result<Option<i32>, AppError>> + Send;
 
-    fn has_public_collections(
+    /// The member has a public collection, and neither they nor the viewer blocked the other
+    fn shows_wishlist_to(
         &self,
         member_id: i32,
+        viewer_id: i32,
     ) -> impl Future<Output = Result<bool, AppError>> + Send;
 
     /// The member who wants it
@@ -128,7 +130,10 @@ impl<R: WishlistRepository> WishlistService<R> {
                         key: user_uuid.clone(),
                     })?;
                 if owner_id != member_id
-                    && !self.repository.has_public_collections(owner_id).await?
+                    && !self
+                        .repository
+                        .shows_wishlist_to(owner_id, member_id)
+                        .await?
                 {
                     return Err(AppError::WishlistForbidden { user_uuid });
                 }
@@ -157,7 +162,7 @@ impl<R: WishlistRepository> WishlistService<R> {
     }
 
     /// The same rule as the page: a wish of another member is seen while they have a public
-    /// collection
+    /// collection and no block stands between them and the viewer
     pub async fn wish(&self, member_id: i32, wish_id: i32) -> Result<ShownWish, AppError> {
         let not_found = || AppError::ResourceNotFound {
             resource: "Wishlist item",
@@ -168,7 +173,12 @@ impl<R: WishlistRepository> WishlistService<R> {
             .owner_of(wish_id)
             .await?
             .ok_or_else(not_found)?;
-        if owner_id != member_id && !self.repository.has_public_collections(owner_id).await? {
+        if owner_id != member_id
+            && !self
+                .repository
+                .shows_wishlist_to(owner_id, member_id)
+                .await?
+        {
             return Err(AppError::WishForbidden { wish_id });
         }
         let wish = self.repository.wish(wish_id).await?.ok_or_else(not_found)?;

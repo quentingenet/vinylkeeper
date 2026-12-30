@@ -428,6 +428,15 @@ pub fn app(settings: &Settings, adapters: Adapters) -> Router {
         .route("/api/users/me/settings", get(routes::users::settings))
         .route("/api/users/me/currency", put(routes::users::set_currency))
         .route("/api/users/me/language", put(routes::users::set_language))
+        .route("/api/users/me/blocks", get(routes::blocks::blocked_members))
+        .route(
+            "/api/users/me/blocks/{user_uuid}",
+            post(routes::blocks::block).delete(routes::blocks::unblock),
+        )
+        .route(
+            "/api/vk-admin/user-blocks",
+            get(routes::blocks::latest_blocks),
+        )
         .into_parts();
 
     let fallback_paths = paths.clone();

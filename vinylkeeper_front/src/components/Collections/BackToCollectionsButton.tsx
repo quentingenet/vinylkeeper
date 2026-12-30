@@ -8,18 +8,10 @@ import {
   COMMUNITY_COLLECTIONS_URL,
 } from "@utils/GlobalUrls";
 import { useTranslation } from "react-i18next";
+import { listCameFrom } from "@utils/collectionsBackTo";
 
 interface BackToCollectionsButtonProps {
   isOwner: boolean;
-}
-
-/** The list the user came from, as set by the collections lists when opening a collection. */
-function listCameFrom(state: unknown): string | null {
-  const backTo = (state as { backTo?: unknown } | null)?.backTo;
-  if (typeof backTo !== "string") return null;
-  const isCollectionsList =
-    backTo === EGlobalUrls.COLLECTIONS || backTo.startsWith(`${EGlobalUrls.COLLECTIONS}?`);
-  return isCollectionsList ? backTo : null;
 }
 
 /**

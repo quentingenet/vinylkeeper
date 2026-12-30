@@ -21,7 +21,7 @@ describe("Terms page", () => {
     renderTerms();
 
     expect(screen.getByRole("heading", { level: 1, name: /terms of use and privacy/i })).toBeInTheDocument();
-    expect(screen.getByText("Last updated: 27 December 2026")).toBeInTheDocument();
+    expect(screen.getByText("Last updated: 30 December 2026")).toBeInTheDocument();
     expect(screen.getByText("7. Personal data (GDPR)")).toBeInTheDocument();
   });
 

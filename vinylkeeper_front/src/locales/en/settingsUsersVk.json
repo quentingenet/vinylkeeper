@@ -78,5 +78,34 @@
     "title": "Rate the app",
     "description": "Your rating and review on Google Play help other collectors discover Vinyl Keeper.",
     "button": "Rate on Google Play"
+  },
+  "blocking": {
+    "section": {
+      "title": "Blocked members",
+      "description": "Members you blocked. You don't see each other's public collections, wishlists and additions, and they are not told.",
+      "empty": "You haven't blocked anyone.",
+      "since": "Blocked on {{date}}",
+      "loadError": "The blocked members could not be loaded."
+    },
+    "block": {
+      "title": "Block {{name}}?",
+      "intro": "Once you confirm:",
+      "effects": {
+        "hidden": "You and {{name}} no longer see each other's public collections, wishlists and recent additions in Community, on the dashboard and in Spinning now.",
+        "likes": "Likes between you are removed, and neither of you can like the other's collections.",
+        "notTold": "{{name}} is not told. Admins can see blocks to keep the community safe.",
+        "unchanged": "Links shared outside the app and Vinyl Atlas spots stay as they are.",
+        "undo": "You can unblock {{name}} at any time in Settings."
+      },
+      "confirm": "Block",
+      "failed": "The member could not be blocked. Please try again later."
+    },
+    "unblock": {
+      "action": "Unblock",
+      "title": "Unblock {{name}}?",
+      "text": "You and {{name}} will see each other's public collections, wishlists and additions again. Removed likes do not come back. {{name}} is not told.",
+      "confirm": "Unblock",
+      "failed": "The member could not be unblocked. Please try again later."
+    }
   }
 }

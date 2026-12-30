@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import {
   Box,
+  Fade,
   Typography,
   FormControl,
   InputLabel,
@@ -7,7 +9,7 @@ import {
   MenuItem,
   SelectChangeEvent,
 } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   collectionApiService,
   type PaginatedCollectionListResponse,
@@ -24,6 +26,7 @@ import { queryKeys } from "@utils/queryKeys";
 import { COLLECTIONS_PAGE_PARAM, COMMUNITY_SORT_PARAM } from "@utils/GlobalUrls";
 import { useUrlPage } from "@hooks/useUrlPage";
 import { useTranslation } from "react-i18next";
+import { blockedOwnerOf } from "@utils/collectionsBackTo";
 
 type SortOption = "updated_at" | "likes_count" | "created_at";
 
@@ -32,6 +35,9 @@ const DEFAULT_SORT: SortOption = "likes_count";
 
 const isSortOption = (value: string | null): value is SortOption =>
   SORT_OPTIONS.includes(value as SortOption);
+
+/** How long the cards of a member just blocked take to fade out */
+export const BLOCKED_FADE_MS = 600;
 
 export default function CommunityCollectionsPanel() {
   const { t } = useTranslation("collections");
@@ -43,6 +49,13 @@ export default function CommunityCollectionsPanel() {
   const { isMobile } = useDetectMobile();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
+  // A member just blocked from their collection: the cards cached from the last visit fade out,
+  // then the list is fetched again without them
+  const leavingOwner = blockedOwnerOf(location.state);
+  const [fading, setFading] = useState(false);
+  const [faded, setFaded] = useState(false);
+  const leaveDone = useRef(false);
 
   const {
     data: publicCollectionsData,
@@ -53,13 +66,31 @@ export default function CommunityCollectionsPanel() {
     queryFn: () =>
       collectionApiService.getPublicCollections(page, itemsPerPage, sortBy),
     refetchOnWindowFocus: true,
-    refetchOnMount: "always", // Always refetch on mount to get latest data
+    // Always refetch on mount to get latest data, except while cards fade out of the cached list
+    refetchOnMount: leavingOwner ? false : "always",
     staleTime: 0, // Always consider data stale to allow immediate refetch after invalidation
   });
 
   const publicCollections: CollectionListItemResponse[] =
     publicCollectionsData?.items || [];
   const totalPages = publicCollectionsData?.total_pages || 0;
+  const isLeaving = (collection: CollectionListItemResponse) =>
+    leavingOwner !== null && collection.owner?.user_uuid === leavingOwner;
+  const hasLeavingCards = publicCollections.some(isLeaving);
+
+  useEffect(() => {
+    if (!leavingOwner || isLoading || leaveDone.current) return;
+    if (hasLeavingCards && !faded) {
+      // After the first paint, so that the cards are seen leaving
+      const frame = requestAnimationFrame(() => setFading(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    // The faded cards stay hidden until the list comes back without them
+    leaveDone.current = true;
+    void queryClient
+      .invalidateQueries({ queryKey: queryKeys.collections.public.all() })
+      .then(() => navigate(`${location.pathname}${location.search}`, { replace: true, state: null }));
+  }, [leavingOwner, isLoading, hasLeavingCards, faded, queryClient, navigate, location.pathname, location.search]);
 
   const handleSortChange = (event: SelectChangeEvent<SortOption>) => {
     const nextSort = event.target.value as SortOption;
@@ -141,21 +172,36 @@ export default function CommunityCollectionsPanel() {
       <Box sx={{ mb: 4 }}>
         {publicCollections.length > 0 ? (
           <CollectionGrid>
-            {publicCollections.map((collection: CollectionListItemResponse) => (
-              <CollectionItem
-                key={`${collection.id}-${page}-${sortBy}`}
-                collection={collection}
-                onSwitchArea={() => {}}
-                handleOpenModalCollection={() => {}}
-                onCollectionClick={(collection) => {
-                  void navigate(`/collections/${collection.id}`, {
-                    state: { backTo: `${location.pathname}${location.search}` },
-                  });
-                }}
-                isOwner={false}
-                showOwner={true}
-              />
-            ))}
+            {publicCollections.map((collection: CollectionListItemResponse) => {
+              const card = (
+                <CollectionItem
+                  key={`${collection.id}-${page}-${sortBy}`}
+                  collection={collection}
+                  onSwitchArea={() => {}}
+                  handleOpenModalCollection={() => {}}
+                  onCollectionClick={(collection) => {
+                    void navigate(`/collections/${collection.id}`, {
+                      state: { backTo: `${location.pathname}${location.search}` },
+                    });
+                  }}
+                  isOwner={false}
+                  showOwner={true}
+                />
+              );
+              if (!isLeaving(collection)) return card;
+              return (
+                <Fade
+                  key={`${collection.id}-${page}-${sortBy}`}
+                  in={!fading}
+                  timeout={BLOCKED_FADE_MS}
+                  onExited={() => setFaded(true)}
+                >
+                  <Box data-testid="leaving-collection" aria-hidden={fading}>
+                    {card}
+                  </Box>
+                </Fade>
+              );
+            })}
           </CollectionGrid>
         ) : (
           <Box sx={{ width: "100%", textAlign: "center" }}>

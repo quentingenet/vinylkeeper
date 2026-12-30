@@ -78,5 +78,34 @@
     "title": "Valuta l'app",
     "description": "La tua valutazione e la tua recensione su Google Play aiutano altri collezionisti a scoprire Vinyl Keeper.",
     "button": "Valuta su Google Play"
+  },
+  "blocking": {
+    "section": {
+      "title": "Membri bloccati",
+      "description": "I membri che hai bloccato. Non vedete più le collezioni pubbliche, le wishlist e le aggiunte dell'altro, e non vengono avvisati.",
+      "empty": "Non hai bloccato nessuno.",
+      "since": "Bloccato il {{date}}",
+      "loadError": "Impossibile caricare i membri bloccati."
+    },
+    "block": {
+      "title": "Bloccare {{name}}?",
+      "intro": "Una volta confermato:",
+      "effects": {
+        "hidden": "Tu e {{name}} non vedete più le collezioni pubbliche, le wishlist e le aggiunte recenti dell'altro in Community, nella dashboard e in Spinning now.",
+        "likes": "I like tra voi vengono rimossi, e nessuno dei due può mettere like alle collezioni dell'altro.",
+        "notTold": "{{name}} non viene avvisato. Gli admin possono vedere i blocchi per proteggere la community.",
+        "unchanged": "I link condivisi fuori dall'app e i luoghi del Vinyl Atlas restano invariati.",
+        "undo": "Puoi sbloccare {{name}} in qualsiasi momento nelle Impostazioni."
+      },
+      "confirm": "Blocca",
+      "failed": "Impossibile bloccare questo membro. Riprova più tardi."
+    },
+    "unblock": {
+      "action": "Sblocca",
+      "title": "Sbloccare {{name}}?",
+      "text": "Tu e {{name}} vedrete di nuovo le collezioni pubbliche, le wishlist e le aggiunte dell'altro. I like rimossi non tornano. {{name}} non viene avvisato.",
+      "confirm": "Sblocca",
+      "failed": "Impossibile sbloccare questo membro. Riprova più tardi."
+    }
   }
 }

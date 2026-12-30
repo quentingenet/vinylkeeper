@@ -230,5 +230,8 @@
     "send": "Report",
     "thanks": "Thanks, an admin will check this collection.",
     "failed": "The report could not be sent. Please try again later."
+  },
+  "block": {
+    "action": "Block this user"
   }
 }

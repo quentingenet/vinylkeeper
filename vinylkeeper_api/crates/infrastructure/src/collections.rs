@@ -15,6 +15,7 @@ use vinylkeeper_domain::records::{
     AlbumCopy, CollectionArtist, ExternalSource, Pressing, VinylState,
 };
 
+use crate::blocks::not_blocked;
 use crate::works::work_key;
 
 #[derive(Clone)]
@@ -273,11 +274,14 @@ macro_rules! listed_query {
     };
 }
 
-/// The public collections of the other members that hold something
+/// The public collections of the other members that hold something, none of a member blocked
+/// either way
 macro_rules! public_filter {
     () => {
         concat!(
-            "c.is_public IS true AND c.owner_id <> $1 AND (",
+            "c.is_public IS true AND c.owner_id <> $1 AND ",
+            not_blocked!("$1", "c.owner_id"),
+            "AND (",
             "EXISTS (SELECT 1 FROM collection_album ca WHERE ca.collection_id = c.id) OR ",
             "EXISTS (SELECT 1 FROM collection_artist cr WHERE cr.collection_id = c.id)) "
         )
@@ -516,16 +520,21 @@ impl CollectionRepository for PgCollectionRepository {
             .collect())
     }
 
-    async fn visibility(&self, id: i32) -> Result<Option<Visibility>, AppError> {
-        let row: Option<(bool, i32)> =
-            sqlx::query_as("SELECT is_public, owner_id FROM collections WHERE id = $1")
-                .bind(id)
-                .fetch_optional(&self.pool)
-                .await
-                .map_err(AppError::unexpected)?;
-        Ok(row.map(|(is_public, owner_id)| Visibility {
+    async fn visibility(&self, id: i32, viewer_id: i32) -> Result<Option<Visibility>, AppError> {
+        let row: Option<(bool, i32, bool)> = sqlx::query_as(concat!(
+            "SELECT c.is_public, c.owner_id, NOT ",
+            not_blocked!("$2", "c.owner_id"),
+            "AS blocked FROM collections c WHERE c.id = $1"
+        ))
+        .bind(id)
+        .bind(viewer_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::unexpected)?;
+        Ok(row.map(|(is_public, owner_id, blocked)| Visibility {
             is_public,
             owner_id,
+            blocked,
         }))
     }
 
