@@ -28,11 +28,14 @@ const renderAt = (url: string) =>
     </QueryClientProvider>
   );
 
-describe("Public Atlas", () => {
+// The pages of App load lazily: the first one can take seconds when the whole suite runs at once
+const LOAD = { timeout: 8000 };
+
+describe("Public Atlas", { timeout: 15000 }, () => {
   it("is open to visitors, read only, with Log in and Sign up links to the home page", async () => {
     renderAt("/atlas");
 
-    expect(await screen.findByTestId("atlas-page", {}, { timeout: 3000 })).toHaveTextContent("/atlas public=true");
+    expect(await screen.findByTestId("atlas-page", {}, LOAD)).toHaveTextContent("/atlas public=true");
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/?auth=login");
     expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/?auth=register");
     // The footer of the home page, with its terms and its presentation
@@ -42,21 +45,21 @@ describe("Public Atlas", () => {
 
   it("is reached from the former /places URL", async () => {
     renderAt("/places");
-    expect(await screen.findByTestId("atlas-page", {}, { timeout: 3000 })).toHaveTextContent("/atlas public=true");
+    expect(await screen.findByTestId("atlas-page", {}, LOAD)).toHaveTextContent("/atlas public=true");
   });
 
   it("opens the link of a shared collection, never a collection by its id", async () => {
     renderAt("/shared/0123456789abcdef0123456789abcdef");
-    expect(await screen.findByTestId("shared-collection", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByTestId("shared-collection", {}, LOAD)).toBeInTheDocument();
     cleanup();
 
     renderAt("/collections/12");
-    expect(await screen.findByTestId("landpage", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByTestId("landpage", {}, LOAD)).toBeInTheDocument();
   });
 
   it("leaves every other page of the app closed to visitors", async () => {
     renderAt("/dashboard");
-    expect(await screen.findByTestId("landpage", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByTestId("landpage", {}, LOAD)).toBeInTheDocument();
     expect(screen.queryByTestId("atlas-page")).not.toBeInTheDocument();
   });
 });

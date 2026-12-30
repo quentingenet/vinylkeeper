@@ -40,7 +40,8 @@
     "likes_other": "{{count}} j'aime",
     "loading": " (Chargement...)",
     "title": "Atlas",
-    "likes_many": "{{count}} j'aime"
+    "likes_many": "{{count}} j'aime",
+    "showMore": "Afficher plus"
   },
   "add": {
     "nameRequired": "Le nom est obligatoire",

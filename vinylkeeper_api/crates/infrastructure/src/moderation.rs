@@ -170,6 +170,31 @@ impl ModerationRepository for PgModerationRepository {
             .map_err(AppError::unexpected)
     }
 
+    async fn approval_recipient(&self, request_id: i32) -> Result<Option<String>, AppError> {
+        // Only the request that created the spot: each edit opens a request of its own, and its
+        // approval tells nobody. An admin is the admin role with the superuser flag, as
+        // Member::is_admin.
+        sqlx::query_scalar(
+            "SELECT u.email FROM moderation_requests mr \
+             JOIN users u ON u.id = mr.user_id \
+             JOIN roles r ON r.id = u.role_id \
+             WHERE mr.id = $1 \
+               AND NOT (r.name = 'admin' AND u.is_superuser IS true) \
+               AND NOT EXISTS ( \
+                   SELECT 1 FROM moderation_requests earlier \
+                   WHERE earlier.place_id = mr.place_id AND earlier.id < mr.id) \
+               AND NOT EXISTS ( \
+                   SELECT 1 FROM moderation_requests other \
+                   JOIN moderation_statuses ms ON ms.id = other.status_id \
+                   WHERE other.place_id = mr.place_id AND other.id <> mr.id \
+                     AND ms.name = 'approved')",
+        )
+        .bind(request_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(AppError::unexpected)
+    }
+
     async fn decide(
         &self,
         request_id: i32,

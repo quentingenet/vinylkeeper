@@ -6,6 +6,7 @@ use std::future::Future;
 use vinylkeeper_domain::moderation::{Decision, ModerationRequest, ModerationStats};
 
 use crate::error::AppError;
+use crate::mail::{Mail, Mailer};
 use crate::offset;
 
 /// What a decision found when it reached the spot
@@ -39,6 +40,14 @@ pub trait ModerationRepository: Send + Sync {
 
     fn status_id(&self, name: &str) -> impl Future<Output = Result<Option<i32>, AppError>> + Send;
 
+    /// The address to tell of an approval: the member who suggested the spot, for the request that
+    /// created it only. None for the request of an edit, for a spot already published by another
+    /// request, and for a spot suggested by an admin.
+    fn approval_recipient(
+        &self,
+        request_id: i32,
+    ) -> impl Future<Output = Result<Option<String>, AppError>> + Send;
+
     /// The new status of the request and the change of its valid spot, in one transaction
     fn decide(
         &self,
@@ -59,13 +68,25 @@ pub struct RequestPage {
     pub total_pages: i64,
 }
 
-pub struct ModerationService<R> {
-    repository: R,
+/// What the mail of an approval says: the spot, and the member who suggested it
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Approval {
+    pub request_id: i32,
+    pub place_name: String,
+    pub city: String,
+    pub country: String,
+    pub username: String,
+    pub user_email: String,
 }
 
-impl<R: ModerationRepository> ModerationService<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
+pub struct ModerationService<R, M> {
+    repository: R,
+    mailer: M,
+}
+
+impl<R: ModerationRepository, M: Mailer> ModerationService<R, M> {
+    pub fn new(repository: R, mailer: M) -> Self {
+        Self { repository, mailer }
     }
 
     /// Every request, with the counts by status
@@ -112,8 +133,17 @@ impl<R: ModerationRepository> ModerationService<R> {
 
     /// Approving publishes the spot, rejecting removes it. A spot removed since cannot be
     /// decided on: 404, and the request keeps its status.
-    pub async fn decide(&self, id: i32, decision: Decision) -> Result<ModerationRequest, AppError> {
+    ///
+    /// The mail of an approval is returned, to be sent after the response. A request approved
+    /// again, the request of an edit and a spot suggested by an admin tell nobody.
+    pub async fn decide(
+        &self,
+        id: i32,
+        decision: Decision,
+    ) -> Result<(ModerationRequest, Option<Approval>), AppError> {
         let request = self.request(id).await?;
+        let first_approval =
+            decision == Decision::Approve && request.status.name != Decision::Approve.status_name();
         let status_id = self
             .repository
             .status_id(decision.status_name())
@@ -125,11 +155,45 @@ impl<R: ModerationRepository> ModerationService<R> {
             .decide(id, status_id, place_id, decision)
             .await?
         {
-            DecisionOutcome::Applied => self.request(id).await,
+            DecisionOutcome::Applied => {
+                let decided = self.request(id).await?;
+                let user_email = if first_approval {
+                    self.repository.approval_recipient(id).await?
+                } else {
+                    None
+                };
+                let approval = user_email.map(|user_email| Approval {
+                    request_id: id,
+                    place_name: decided.place.name.clone(),
+                    city: decided.place.city.clone(),
+                    country: decided.place.country.clone(),
+                    username: decided.requester.username.clone(),
+                    user_email,
+                });
+                Ok((decided, approval))
+            }
             DecisionOutcome::SpotGone => Err(AppError::ResourceNotFound {
                 resource: "Spot",
                 id: i64::from(place_id),
             }),
+        }
+    }
+}
+
+impl<R, M: Mailer> ModerationService<R, M> {
+    /// Never fails: the decision is saved and the response gone
+    pub async fn notify_approval(&self, approval: &Approval) {
+        let mail = Mail::AtlasSpotApproved {
+            username: &approval.username,
+            place_name: &approval.place_name,
+            city: &approval.city,
+            country: &approval.country,
+        };
+        if !self.mailer.send(&approval.user_email, mail).await {
+            tracing::warn!(
+                "Spot approval email could not be sent for request_id={}",
+                approval.request_id
+            );
         }
     }
 }

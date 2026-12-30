@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { MapContainer, TileLayer, Marker } from "react-leaflet";
-import { divIcon } from "leaflet";
+import { MapContainer, TileLayer } from "react-leaflet";
 import {
   Box,
   Typography,
@@ -30,6 +29,7 @@ import { growItem } from "@utils/Animations";
 import { usePlaceLike } from "@hooks/usePlaceLike";
 import { safeWebsiteUrl, websiteLabel } from "@utils/website";
 import AtlasSpotsByCountry from "@components/Atlas/AtlasSpotsByCountry";
+import AtlasMarkerCluster, { AtlasCityMarker } from "@components/Atlas/AtlasMarkerCluster";
 import ReportSpotDialog from "@components/Atlas/ReportSpotDialog";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -43,16 +43,11 @@ import "./vinyl-marker.css";
 import { queryKeys } from "@utils/queryKeys";
 import { colors } from "@styles/colors";
 import { useTranslation } from "react-i18next";
-import i18n, { localizedCountry } from "@utils/i18n";
+import { localizedCountry } from "@utils/i18n";
 import { placeTypeLabel } from "@components/Atlas/placeReportLabels";
 
-const vinylIcon = divIcon({
-  html: `<div class="vinyl-marker"><img src="/images/vinylKeeper.svg" alt="${i18n.t("atlas:map.markerAlt")}" /></div>`,
-  className: "",
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-  popupAnchor: [0, -14],
-});
+/** Spots shown when a city opens, and added by each "Show more" */
+const SPOTS_PER_PAGE = 4;
 
 interface AtlasMapProps {
   mapPlaces: PlaceMapResponse[];
@@ -69,6 +64,7 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
     country: string;
     city: string;
   } | null>(null);
+  const [visibleSpots, setVisibleSpots] = useState(SPOTS_PER_PAGE);
 
   // Group places by country+city (one marker per location area)
   const groupedPlaces = useMemo(() => {
@@ -86,7 +82,7 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
   }, [mapPlaces]);
 
   // One marker per group; use first place that has both country and city for by-location request
-  const mapMarkers = useMemo(() => {
+  const mapMarkers = useMemo<AtlasCityMarker[]>(() => {
     return Array.from(groupedPlaces.entries()).map(([key, places]) => {
       const first = places[0];
       const withLocation = places.find((p) => p.country && p.city) ?? first;
@@ -96,6 +92,7 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
         longitude: first.longitude,
         country: withLocation.country ?? "",
         city: withLocation.city ?? "",
+        spotCount: places.length,
       };
     });
   }, [groupedPlaces]);
@@ -120,6 +117,7 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
   const placesList = Array.isArray(placesAtLocation) ? placesAtLocation : [];
 
   const handleMarkerClick = (country: string, city: string) => {
+    setVisibleSpots(SPOTS_PER_PAGE);
     setSelectedLocation({ country, city });
   };
 
@@ -158,6 +156,8 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
         <MapContainer
           center={defaultCenter}
           zoom={defaultZoom}
+          // Needed by the clusters, whatever the order the layers are added in: the deepest zoom of OpenStreetMap
+          maxZoom={19}
           style={{ height: "100%", width: "100%", borderRadius: "5px" }}
         >
           <TileLayer
@@ -165,17 +165,7 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           />
 
-          {mapMarkers.map((marker) => (
-            <Marker
-              key={marker.key}
-              position={[marker.latitude, marker.longitude]}
-              icon={vinylIcon}
-              eventHandlers={{
-                click: () =>
-                  handleMarkerClick(marker.country, marker.city),
-              }}
-            />
-          ))}
+          <AtlasMarkerCluster markers={mapMarkers} onSelectCity={handleMarkerClick} />
         </MapContainer>
 
         {onAddPlace && (
@@ -274,41 +264,51 @@ const AtlasMap: React.FC<AtlasMapProps> = ({ mapPlaces, onAddPlace, onRequireAcc
                   pr: 1,
                 }}
               >
-                {placesList.map((place) => (
-                  <Accordion
-                    key={place.id}
-                    sx={{
-                      backgroundColor: colors.raisedAlt,
-                      color: colors.textLight,
-                      "&:before": {
-                        display: "none",
-                      },
-                    }}
-                  >
-                    <AccordionSummary
-                      expandIcon={<ExpandMore sx={{ color: "primary.main" }} />}
+                {placesList.slice(0, visibleSpots).map((place) => (
+                  // A spot shown by "Show more" fades in, the ones already there stay still
+                  <Fade key={place.id} in appear timeout={500}>
+                    <Accordion
                       sx={{
-                        "& .MuiAccordionSummary-content": {
-                          margin: "12px 0",
+                        backgroundColor: colors.raisedAlt,
+                        color: colors.textLight,
+                        "&:before": {
+                          display: "none",
                         },
                       }}
                     >
-                      <Typography
-                        variant="h6"
+                      <AccordionSummary
+                        expandIcon={<ExpandMore sx={{ color: "primary.main" }} />}
                         sx={{
-                          color: "primary.main",
-                          fontWeight: "bold",
-                          fontSize: "1.1rem",
+                          "& .MuiAccordionSummary-content": {
+                            margin: "12px 0",
+                          },
                         }}
                       >
-                        🎯 {place.name}
-                      </Typography>
-                    </AccordionSummary>
-                    <AccordionDetails sx={{ overflow: "hidden" }}>
-                      <PlaceDetailsContent place={place} onRequireAccount={onRequireAccount} />
-                    </AccordionDetails>
-                  </Accordion>
+                        <Typography
+                          variant="h6"
+                          sx={{
+                            color: "primary.main",
+                            fontWeight: "bold",
+                            fontSize: "1.1rem",
+                          }}
+                        >
+                          🎯 {place.name}
+                        </Typography>
+                      </AccordionSummary>
+                      <AccordionDetails sx={{ overflow: "hidden" }}>
+                        <PlaceDetailsContent place={place} onRequireAccount={onRequireAccount} />
+                      </AccordionDetails>
+                    </Accordion>
+                  </Fade>
                 ))}
+                {visibleSpots < placesList.length && (
+                  <Button
+                    onClick={() => setVisibleSpots((count) => count + SPOTS_PER_PAGE)}
+                    sx={{ alignSelf: "center", mt: 1, textTransform: "none", fontWeight: 600 }}
+                  >
+                    {t("map.showMore")}
+                  </Button>
+                )}
               </Box>
             ) : (
               <Typography sx={{ color: colors.textLight }}>

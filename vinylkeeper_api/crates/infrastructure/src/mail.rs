@@ -396,6 +396,37 @@ impl SmtpMailer {
                         .unwrap_or_default(),
                 ),
             ),
+            Mail::AtlasSpotApproved {
+                username,
+                place_name,
+                city,
+                country,
+            } => (
+                "Your spot is now on the Vinyl Atlas",
+                format!(
+                    r#"<!DOCTYPE html>
+    <html>
+    <body>
+        <p>Hello {username},</p>
+        <p>Good news: the spot you suggested has been approved and is now on the Vinyl Atlas.</p>
+        <ul>
+            <li><strong>Spot name:</strong> {place_name}</li>
+            <li><strong>Location:</strong> {city}, {country}</li>
+        </ul>
+        <p><a href="{frontend}/atlas">See it on the Vinyl Atlas</a></p>
+        <p>Thanks for sharing it with the community.</p>
+        <p>Happy digging,<br>The Vinyl Keeper Team</p>
+        <br/>
+        <p>Not needed to answer to this email.</p>
+    </body>
+    </html>"#,
+                    username = escape(username),
+                    place_name = escape(place_name),
+                    city = escape(city),
+                    country = escape(country),
+                    frontend = self.frontend_url,
+                ),
+            ),
             Mail::CollectionReported {
                 collection_id,
                 collection_name,
@@ -633,6 +664,23 @@ mod tests {
         assert!(html.contains("<li><strong>Collection:</strong> Deals &lt;cheap&gt; (#3)</li>"));
         assert!(html.contains("<li><strong>Reason:</strong> Spam or advertising</li>"));
         assert!(!html.contains("Comment"));
+    }
+
+    #[test]
+    fn an_approved_spot_tells_its_member_where_to_see_it() {
+        let (subject, html) = mailer().render(Mail::AtlasSpotApproved {
+            username: "digger",
+            place_name: "Rock & Roll <Records>",
+            city: "Lyon",
+            country: "France",
+        });
+        assert_eq!(subject, "Your spot is now on the Vinyl Atlas");
+        assert!(html.contains("<p>Hello digger,</p>"));
+        assert!(
+            html.contains("<li><strong>Spot name:</strong> Rock &amp; Roll &lt;Records&gt;</li>")
+        );
+        assert!(html.contains("<li><strong>Location:</strong> Lyon, France</li>"));
+        assert!(html.contains(r#"<a href="https://example.org/atlas">"#));
     }
 
     #[test]

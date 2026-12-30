@@ -1,4 +1,8 @@
+/* Gold and dark of src/styles/colors.ts (gold #c9a726, black text #1f1f1f) */
+
+/* One city: the record of the Atlas, still. It spins on hover only, so that a map full of cities stays light */
 .vinyl-marker {
+  position: relative;
   display: block;
   line-height: 0;
 }
@@ -8,12 +12,84 @@
   height: 28px;
   display: block;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
-  animation: vinyl-spin 4s linear infinite;
   transform-origin: center center;
-  will-change: transform;
+}
+
+/* Number of spots of a city that has several */
+.vinyl-marker__count {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #c9a726;
+  color: #1f1f1f;
+  font: 600 11px/16px Oswald, sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Several cities seen from far: a record with the number of their spots on its label */
+.atlas-cluster {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.2), transparent 45%),
+    repeating-radial-gradient(circle, #141414 0 1.5px, #262626 1.5px 3px);
+  box-shadow:
+    0 0 0 2px rgba(201, 167, 38, 0.85),
+    0 3px 8px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  transition: transform 0.2s ease-out;
+}
+
+.atlas-cluster__label {
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #c9a726;
+  color: #1f1f1f;
+  font-family: Oswald, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.atlas-cluster--medium .atlas-cluster__label {
+  font-size: 14px;
+}
+
+.atlas-cluster--large .atlas-cluster__label {
+  font-size: 16px;
+}
+
+.leaflet-marker-icon:hover .atlas-cluster,
+.leaflet-marker-icon:focus-visible .atlas-cluster {
+  transform: scale(1.1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .leaflet-marker-icon:hover .vinyl-marker img {
+    animation: vinyl-spin 1.6s linear infinite;
+  }
 }
 
 @keyframes vinyl-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }

@@ -14,8 +14,9 @@ vi.mock("@hooks/useDetectMobile", () => ({ default: () => ({ isMobile: false }) 
 vi.mock("react-leaflet", () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div data-testid="map">{children}</div>,
   TileLayer: () => null,
-  Marker: () => null,
 }));
+// The clusters need a real Leaflet map: they have tests of their own
+vi.mock("@components/Atlas/AtlasMarkerCluster", () => ({ default: () => null }));
 
 afterEach(cleanup);
 
@@ -110,5 +111,43 @@ describe("Reporting a spot", () => {
 
     expect(await screen.findByRole("dialog", { name: /Join Vinyl Keeper/ })).toBeInTheDocument();
     expect(screen.queryByText("What is wrong about Sofa Records?")).not.toBeInTheDocument();
+  });
+});
+
+describe("The spots of a city", () => {
+  it("shows four spots, then four more with each Show more", async () => {
+    const names = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf"];
+    api.getPlacesMap.mockResolvedValue(
+      names.map((name, index) => ({
+        id: index + 1, latitude: 45.76, longitude: 4.84, city: "Lyon", country: "France", name, place_type: "Record shop",
+      }))
+    );
+    api.getPlacesByLocation.mockResolvedValue(
+      names.map((name, index) => ({
+        id: index + 1, name, address: "1 rue X", city: "Lyon", country: "France", description: null, source_url: null,
+        place_type: { id: 1, name: "Record shop" }, likes_count: 0, is_liked: false,
+      }))
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <Atlas />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /France/ }));
+    await user.click(screen.getByRole("button", { name: /Lyon/ }));
+
+    expect(await screen.findByText(/Delta/, { selector: "h6" })).toBeInTheDocument();
+    expect(screen.getAllByText(/^🎯/, { selector: "h6" })).toHaveLength(4);
+    expect(screen.queryByText(/Echo/, { selector: "h6" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+
+    expect(screen.getAllByText(/^🎯/, { selector: "h6" })).toHaveLength(7);
+    expect(screen.getByText(/Golf/, { selector: "h6" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
   });
 });

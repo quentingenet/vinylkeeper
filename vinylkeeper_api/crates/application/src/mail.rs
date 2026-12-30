@@ -62,6 +62,13 @@ pub enum Mail<'a> {
         user_email: &'a str,
         comment: Option<&'a str>,
     },
+    /// To the member who suggested a spot: an admin approved it, it is on the map
+    AtlasSpotApproved {
+        username: &'a str,
+        place_name: &'a str,
+        city: &'a str,
+        country: &'a str,
+    },
     /// A member reported abuse in a public collection
     CollectionReported {
         collection_id: i32,
@@ -86,6 +93,7 @@ impl Mail<'_> {
             | Self::ContactMessage { username, .. }
             | Self::NewAtlasSpot { username, .. }
             | Self::AtlasSpotReported { username, .. }
+            | Self::AtlasSpotApproved { username, .. }
             | Self::CollectionReported { username, .. } => Some(username),
             Self::PasswordReset { .. } => None,
         }

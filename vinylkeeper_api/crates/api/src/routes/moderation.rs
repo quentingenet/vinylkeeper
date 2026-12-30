@@ -214,12 +214,17 @@ pub async fn approve(
     PathId(id): PathId,
     State(state): State<AppState>,
 ) -> Result<(SetCookies, Json<ModerationRequestResponse>), ApiError> {
-    let request = state.moderation.decide(id, Decision::Approve).await?;
+    let (request, approval) = state.moderation.decide(id, Decision::Approve).await?;
     vinylkeeper_application::activity!(
         format!("admin {}", admin.member.username),
         "approved Atlas spot {} (now on the map)",
         spot(&request)
     );
+    // After the response: a slow or failing SMTP never delays the admin
+    if let Some(approval) = approval {
+        let moderation = state.moderation.clone();
+        tokio::spawn(async move { moderation.notify_approval(&approval).await });
+    }
     Ok((admin.cookie, Json(request.into())))
 }
 
@@ -228,7 +233,7 @@ pub async fn reject(
     PathId(id): PathId,
     State(state): State<AppState>,
 ) -> Result<(SetCookies, Json<ModerationRequestResponse>), ApiError> {
-    let request = state.moderation.decide(id, Decision::Reject).await?;
+    let (request, _) = state.moderation.decide(id, Decision::Reject).await?;
     vinylkeeper_application::activity!(
         format!("admin {}", admin.member.username),
         "rejected Atlas spot {}",

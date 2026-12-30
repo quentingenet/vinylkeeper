@@ -39,7 +39,8 @@
     "likes_one": "{{count}} like",
     "likes_other": "{{count}} likes",
     "loading": " (Loading...)",
-    "title": "Atlas"
+    "title": "Atlas",
+    "showMore": "Show more"
   },
   "add": {
     "nameRequired": "Name is required",

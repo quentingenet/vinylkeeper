@@ -16,6 +16,8 @@ use vinylkeeper_infrastructure::members::PgMemberRepository;
 use vinylkeeper_infrastructure::moderation::PgModerationRepository;
 
 const USERNAME: &str = "moderation.member";
+/// The tests of this file run at the same time: each has its own member
+const RECIPIENT: &str = "moderation.recipient";
 
 async fn database() -> PgPool {
     let url = std::env::var("TEST_DATABASE_URL")
@@ -50,15 +52,19 @@ async fn database() -> PgPool {
 
 /// Its spots go first: places.submitted_by_id is SET NULL
 async fn clean(pool: &PgPool) {
+    clean_member(pool, USERNAME).await;
+}
+
+async fn clean_member(pool: &PgPool, username: &str) {
     sqlx::query(
         "DELETE FROM places WHERE submitted_by_id IN (SELECT id FROM users WHERE username = $1)",
     )
-    .bind(USERNAME)
+    .bind(username)
     .execute(pool)
     .await
     .unwrap();
     sqlx::query("DELETE FROM users WHERE username = $1")
-        .bind(USERNAME)
+        .bind(username)
         .execute(pool)
         .await
         .unwrap();
@@ -179,4 +185,66 @@ async fn a_decision_changes_the_spot_only_when_it_must() {
     assert_eq!(outcome, DecisionOutcome::SpotGone);
     assert_eq!(request_status(&pool, request_id).await, "pending");
     clean(&pool).await;
+}
+
+#[tokio::test]
+async fn only_the_spot_suggested_by_a_member_tells_them_of_its_approval() {
+    let pool = database().await;
+    clean_member(&pool, RECIPIENT).await;
+    let member = PgMemberRepository::new(pool.clone())
+        .create(
+            NewMember {
+                user_uuid: Uuid::new_v4(),
+                username: RECIPIENT,
+                email: "moderation.recipient@example.org",
+                password_hash: "hash",
+                timezone: "Europe/Paris",
+                share_token: "moderation.recipient.token",
+            },
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .unwrap();
+    let moderation = PgModerationRepository::new(pool.clone());
+
+    // The request that created the spot: its member is told
+    let (place_id, created) = spot(&pool, member.id, false, true).await;
+    assert_eq!(
+        moderation
+            .approval_recipient(created)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some("moderation.recipient@example.org")
+    );
+
+    // An edit opens a request of its own: its approval tells nobody
+    let edited: i32 = sqlx::query_scalar(
+        "INSERT INTO moderation_requests (place_id, user_id, status_id) \
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(place_id)
+    .bind(member.id)
+    .bind(status(&pool, "pending").await)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(moderation.approval_recipient(edited).await.unwrap(), None);
+
+    // A spot suggested by an admin tells nobody either
+    sqlx::query("INSERT INTO roles (name) VALUES ('admin') ON CONFLICT (name) DO NOTHING")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE users SET is_superuser = true, \
+            role_id = (SELECT id FROM roles WHERE name = 'admin') WHERE id = $1",
+    )
+    .bind(member.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (_, by_admin) = spot(&pool, member.id, false, true).await;
+    assert_eq!(moderation.approval_recipient(by_admin).await.unwrap(), None);
+    clean_member(&pool, RECIPIENT).await;
 }

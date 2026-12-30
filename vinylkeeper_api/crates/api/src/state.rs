@@ -65,6 +65,7 @@ use crate::config::{CookieSettings, Settings};
 pub type Signup = SignupService<PgMemberRepository, Argon2Passwords, JwtKeys, SmtpMailer>;
 pub type Credentials = CredentialsService<PgMemberRepository, Argon2Passwords, JwtKeys, SmtpMailer>;
 pub type Spots = SpotService<PgAtlasRepository, NominatimGeocoder, SmtpMailer>;
+pub type Moderation = ModerationService<PgModerationRepository, SmtpMailer>;
 pub type DiscogsOAuth =
     DiscogsOAuthService<PgDiscogsConnectionRepository, DiscogsOAuthHttp, FernetCipher>;
 pub type DiscogsImports =
@@ -121,7 +122,7 @@ pub struct AppState {
     pub signup: Arc<Signup>,
     pub credentials: Arc<Credentials>,
     pub spots: Arc<Spots>,
-    pub moderation: Arc<ModerationService<PgModerationRepository>>,
+    pub moderation: Arc<Moderation>,
     pub place_reports: Arc<PlaceReports>,
     pub collections: Arc<CollectionService<PgCollectionRepository>>,
     pub collection_edits: Arc<CollectionEditService<PgCollectionEditRepository>>,
@@ -175,9 +176,10 @@ impl AppState {
         let admin_email = (!settings.is_development()).then(|| settings.mail.admin_email.clone());
         Self {
             atlas: Arc::new(AtlasService::new(PgAtlasRepository::new(pool.clone()))),
-            moderation: Arc::new(ModerationService::new(PgModerationRepository::new(
-                pool.clone(),
-            ))),
+            moderation: Arc::new(ModerationService::new(
+                PgModerationRepository::new(pool.clone()),
+                mailer.clone(),
+            )),
             collections: Arc::new(CollectionService::new(PgCollectionRepository::new(
                 pool.clone(),
             ))),
