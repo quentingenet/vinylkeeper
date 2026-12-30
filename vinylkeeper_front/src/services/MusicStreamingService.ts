@@ -1,3 +1,5 @@
+import { albumTitleOnly } from "@components/SpinningNow/spinningNowLabels";
+
 export interface StreamingPlatform {
   name: string;
   icon: string;
@@ -55,14 +57,22 @@ export const streamingPlatforms: StreamingPlatform[] = [
   },
 ];
 
-/** "Artist Title" for an album, the name for an artist, encoded for a URL. */
-export function streamingQuery(title: string, artist: string, itemType: "album" | "artist"): string {
-  const parts = itemType === "album" ? [artist, title].filter(Boolean) : [title];
-  return encodeURIComponent(Array.from(new Set(parts)).join(" "));
-}
-
 // What Discogs credits a compilation to: no music app knows it as an artist
 const COMPILATION_ARTIST = /^various( artists)?$/i;
+
+/**
+ * "Artist Title" for an album, the name for an artist, encoded for a URL. Album titles come as
+ * "Artist - Title": the artist is taken out of them, not to be searched twice.
+ */
+export function streamingQuery(title: string, artist: string, itemType: "album" | "artist"): string {
+  if (itemType === "artist") return encodeURIComponent(title);
+  const name = artist.trim();
+  // The known artist first, whose own name may hold a " - "
+  const album = name && title.startsWith(`${name} - `) ? title.slice(name.length + 3) : albumTitleOnly(title);
+  const credit = name || title.slice(0, title.length - album.length).replace(/ - $/, "");
+  const parts = [COMPILATION_ARTIST.test(credit) ? "" : credit, album.trim()].filter(Boolean);
+  return encodeURIComponent(Array.from(new Set(parts)).join(" "));
+}
 
 /** "Artist Track" for one track of an album, encoded for a URL. */
 export function trackStreamingQuery(trackTitle: string, artist: string): string {

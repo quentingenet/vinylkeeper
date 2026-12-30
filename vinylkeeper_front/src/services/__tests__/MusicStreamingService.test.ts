@@ -23,6 +23,24 @@ describe("streamingQuery", () => {
     expect(streamingQuery("Kind Of Blue", "Miles Davis", "album")).toBe("Miles%20Davis%20Kind%20Of%20Blue");
   });
 
+  it("does not repeat the artist an album title starts with", () => {
+    const expected = "Miles%20Davis%20Kind%20Of%20Blue";
+    expect(streamingQuery("Miles Davis - Kind Of Blue", "Miles Davis", "album")).toBe(expected);
+    expect(streamingQuery("Miles Davis - Kind Of Blue", "", "album")).toBe(expected);
+    // Credited otherwise in the title
+    expect(streamingQuery("Miles Davis Quintet - Kind Of Blue", "Miles Davis", "album")).toBe(expected);
+  });
+
+  it("keeps the dashes of the title and of the artist", () => {
+    expect(streamingQuery("Trust - Live - Paris", "Trust", "album")).toBe("Trust%20Live%20-%20Paris");
+    expect(streamingQuery("A - B - Title", "A - B", "album")).toBe("A%20-%20B%20Title");
+  });
+
+  it("searches a self-titled album by its name, a compilation by its title", () => {
+    expect(streamingQuery("Metallica - Metallica", "Metallica", "album")).toBe("Metallica");
+    expect(streamingQuery("Various - Pulp Fiction", "Various", "album")).toBe("Pulp%20Fiction");
+  });
+
   it("searches an artist by name only", () => {
     expect(streamingQuery("Miles Davis", "", "artist")).toBe("Miles%20Davis");
   });
