@@ -65,7 +65,7 @@ class CapacitorHttpService {
         method,
         url: `${this.baseUrl}${endpoint}`,
         headers: requestHeaders,
-        data: body,
+        ...(body !== undefined ? { data: body } : {}),
         ...(responseType ? { responseType } : {}),
         connectTimeout: TIMEOUT_MS,
         readTimeout: TIMEOUT_MS,
@@ -90,6 +90,10 @@ class CapacitorHttpService {
 
   private async request<T>(options: CapacitorHttpOptions): Promise<T> {
     const response = await this.execute(options);
+    // The API keeps the JSON content type on its empty 204s: there is nothing to parse
+    if (response.status === 204 || response.data === "" || response.data == null) {
+      return null as T;
+    }
     if (headerOf(response, "content-type").includes("application/json")) {
       return (typeof response.data === "string"
         ? JSON.parse(response.data)

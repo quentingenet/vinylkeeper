@@ -63,6 +63,14 @@ describe("capacitorHttpService", () => {
     expect(await capacitorHttpService.get("/x")).toEqual({ a: 1 });
   });
 
+  it("reads an empty 204 as no content, though it says JSON", async () => {
+    request.mockResolvedValueOnce(reply(204, ""));
+    expect(await capacitorHttpService.post("/users/me/blocks/b-1")).toBeNull();
+    request.mockResolvedValueOnce(reply(204, null));
+    expect(await capacitorHttpService.delete("/users/me/blocks/b-1")).toBeNull();
+    expect(Object.keys(request.mock.calls[0][0])).not.toContain("data");
+  });
+
   it("renews the tokens on a 401 with the refresh token as Bearer, then replays the request once", async () => {
     request
       .mockResolvedValueOnce(reply(401, { code: 1000, message: "expired", details: {} }))

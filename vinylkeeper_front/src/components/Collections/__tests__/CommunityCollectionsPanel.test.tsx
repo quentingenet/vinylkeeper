@@ -27,6 +27,10 @@ const card = (id: number, name: string, ownerUuid: string): CollectionListItemRe
 });
 const page = (items: CollectionListItemResponse[]) => ({ items, total: items.length, page: 1, limit: 10, total_pages: 1 });
 
+function LocationSearch() {
+  return <p data-testid="search">{useLocation().search}</p>;
+}
+
 function LocationState() {
   const location = useLocation();
   return <p data-testid="state">{JSON.stringify(location.state)}</p>;
@@ -63,5 +67,28 @@ describe("CommunityCollectionsPanel", () => {
     expect(screen.getByText("Alice's shelf")).toBeInTheDocument();
     expect(api.getPublicCollections).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("null"));
+  });
+
+  it("goes back to the page before when the page shown is empty", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    api.getPublicCollections.mockImplementation((pageNumber: number) =>
+      Promise.resolve(
+        pageNumber === 3
+          ? { ...page([]), page: 3, total_pages: 2 }
+          : { ...page([card(pageNumber, `Page ${pageNumber}`, "alice")]), page: pageNumber, total_pages: 2 }
+      )
+    );
+
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/collections?tab=community&page=3"]}>
+          <CommunityCollectionsPanel />
+          <LocationSearch />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText("Page 2")).toBeInTheDocument();
+    expect(screen.getByTestId("search")).toHaveTextContent("?tab=community&page=2");
   });
 });

@@ -25,6 +25,7 @@ import { ITEMS_PER_PAGE } from "@utils/GlobalUtils";
 import { queryKeys } from "@utils/queryKeys";
 import { COLLECTIONS_PAGE_PARAM, COMMUNITY_SORT_PARAM } from "@utils/GlobalUrls";
 import { useUrlPage } from "@hooks/useUrlPage";
+import { useLastPageWhenEmpty } from "@hooks/useLastPageWhenEmpty";
 import { useTranslation } from "react-i18next";
 import { blockedOwnerOf } from "@utils/collectionsBackTo";
 
@@ -91,6 +92,9 @@ export default function CommunityCollectionsPanel() {
       .invalidateQueries({ queryKey: queryKeys.collections.public.all() })
       .then(() => navigate(`${location.pathname}${location.search}`, { replace: true, state: null }));
   }, [leavingOwner, isLoading, hasLeavingCards, faded, queryClient, navigate, location.pathname, location.search]);
+
+  // A page left empty (a member blocked, collections made private) goes back to the page before
+  useLastPageWhenEmpty(page, setPage, publicCollectionsData?.items.length, publicCollectionsData?.total_pages);
 
   const handleSortChange = (event: SelectChangeEvent<SortOption>) => {
     const nextSort = event.target.value as SortOption;
