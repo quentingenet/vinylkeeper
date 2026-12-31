@@ -27,8 +27,8 @@ concurrency:
 jobs:
   testflight:
     name: Signed build to TestFlight
-    # App Store Connect only accepts builds made with Xcode 26 and the iOS 26 SDK
-    runs-on: macos-26
+    # The runner of the Xcode 27 releases: App Store Connect asks for the latest SDK from April 2027
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults:
       run:
@@ -60,12 +60,14 @@ jobs:
           done
           exit $missing
 
-      - name: Xcode 26 or later
+      # The latest stable Xcode of the runner, not its release candidate
+      - name: Xcode 27.2
         run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
           major=$(xcodebuild -version | awk 'NR==1 { split($2, v, "."); print v[1] }')
-          if [ "$major" -lt 26 ]; then
-            echo "::error::Xcode $major is too old for App Store Connect, which asks for Xcode 26"
+          if [ "$major" -lt 27 ]; then
+            echo "::error::Xcode $major is too old for App Store Connect, which asks for Xcode 27"
             exit 1
           fi
 

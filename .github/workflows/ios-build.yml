@@ -26,7 +26,8 @@ concurrency:
 jobs:
   ios:
     name: iOS app (unsigned)
-    runs-on: macos-latest
+    # The same Xcode as the TestFlight release
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults:
       run:
@@ -76,8 +77,10 @@ jobs:
       # Production build, check that it calls the production API, copy into ios/ and pod install
       - run: npm run mobile:ios:prod:sync
 
-      - name: Xcode version
-        run: xcodebuild -version
+      - name: Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       # Must pass: every Swift file, every pod and every plugin compiled for a real iPhone
       - name: Build for an iPhone, unsigned
