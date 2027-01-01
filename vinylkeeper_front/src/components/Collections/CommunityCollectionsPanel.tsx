@@ -21,10 +21,12 @@ import CollectionsPagination from "@components/Collections/CollectionsPagination
 import LoadingCenter from "@components/UI/LoadingCenter";
 import useDetectMobile from "@hooks/useDetectMobile";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ITEMS_PER_PAGE } from "@utils/GlobalUtils";
+import PageSizeSelect from "@components/Collections/PageSizeSelect";
+import { COLLECTIONS_PAGE_SIZES, fullRowsPageSize } from "@utils/pageSize";
+import { COLLECTIONS_PAGE_SIZE_KEY, usePageSizePreference } from "@hooks/usePageSizePreference";
 import { queryKeys } from "@utils/queryKeys";
 import { COLLECTIONS_PAGE_PARAM, COMMUNITY_SORT_PARAM } from "@utils/GlobalUrls";
-import { useUrlPage } from "@hooks/useUrlPage";
+import { deleteUrlPage, useUrlPage } from "@hooks/useUrlPage";
 import { useLastPageWhenEmpty } from "@hooks/useLastPageWhenEmpty";
 import { useTranslation } from "react-i18next";
 import { blockedOwnerOf } from "@utils/collectionsBackTo";
@@ -40,13 +42,14 @@ const isSortOption = (value: string | null): value is SortOption =>
 /** How long the cards of a member just blocked take to fade out */
 export const BLOCKED_FADE_MS = 600;
 
-export default function CommunityCollectionsPanel() {
+export default function CommunityCollectionsPanel({ columns }: { columns: number }) {
   const { t } = useTranslation("collections");
-  const [page, setPage] = useUrlPage(COLLECTIONS_PAGE_PARAM);
+  const [pageSize, setPageSize] = usePageSizePreference(COLLECTIONS_PAGE_SIZE_KEY, COLLECTIONS_PAGE_SIZES);
+  const itemsPerPage = fullRowsPageSize(pageSize, columns);
+  const [page, setPage] = useUrlPage(COLLECTIONS_PAGE_PARAM, itemsPerPage);
   const [searchParams, setSearchParams] = useSearchParams();
   const sortParam = searchParams.get(COMMUNITY_SORT_PARAM);
   const sortBy: SortOption = isSortOption(sortParam) ? sortParam : DEFAULT_SORT;
-  const itemsPerPage = ITEMS_PER_PAGE;
   const { isMobile } = useDetectMobile();
   const navigate = useNavigate();
   const location = useLocation();
@@ -63,7 +66,7 @@ export default function CommunityCollectionsPanel() {
     isLoading,
     error,
   } = useQuery<PaginatedCollectionListResponse>({
-    queryKey: queryKeys.collections.public.list(page, sortBy),
+    queryKey: queryKeys.collections.public.list(page, itemsPerPage, sortBy),
     queryFn: () =>
       collectionApiService.getPublicCollections(page, itemsPerPage, sortBy),
     refetchOnWindowFocus: true,
@@ -107,7 +110,7 @@ export default function CommunityCollectionsPanel() {
           next.set(COMMUNITY_SORT_PARAM, nextSort);
         }
         // A new sort starts again at the first page
-        next.delete(COLLECTIONS_PAGE_PARAM);
+        deleteUrlPage(next, COLLECTIONS_PAGE_PARAM);
         return next;
       },
       { replace: true }
@@ -129,7 +132,7 @@ export default function CommunityCollectionsPanel() {
   }
 
   return (
-    <Box>
+    <Box sx={{ width: "100%" }}>
       <Box
         sx={{
           display: "flex",
@@ -144,38 +147,41 @@ export default function CommunityCollectionsPanel() {
           {t("community.intro")}
         </Typography>
 
-        <FormControl sx={{ minWidth: 200 }}>
-          <InputLabel sx={{ color: "white" }}>{t("community.sortBy")}</InputLabel>
-          <Select
-            value={sortBy}
-            label={t("community.sortBy")}
-            onChange={handleSortChange}
-            sx={{
-              color: "white",
-              "& .MuiOutlinedInput-notchedOutline": {
-                borderColor: "rgba(255, 255, 255, 0.3)",
-              },
-              "&:hover .MuiOutlinedInput-notchedOutline": {
-                borderColor: "rgba(255, 255, 255, 0.5)",
-              },
-              "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                borderColor: "primary.main",
-              },
-              "& .MuiSvgIcon-root": {
+        <Box sx={{ display: "flex", gap: 2, flexShrink: 0 }}>
+          <FormControl sx={{ minWidth: 180 }}>
+            <InputLabel sx={{ color: "white" }}>{t("community.sortBy")}</InputLabel>
+            <Select
+              value={sortBy}
+              label={t("community.sortBy")}
+              onChange={handleSortChange}
+              sx={{
                 color: "white",
-              },
-            }}
-          >
-            <MenuItem value="updated_at">{t("community.recentlyUpdated")}</MenuItem>
-            <MenuItem value="likes_count">{t("community.mostLiked")}</MenuItem>
-            <MenuItem value="created_at">{t("community.newest")}</MenuItem>
-          </Select>
-        </FormControl>
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "rgba(255, 255, 255, 0.3)",
+                },
+                "&:hover .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "rgba(255, 255, 255, 0.5)",
+                },
+                "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "primary.main",
+                },
+                "& .MuiSvgIcon-root": {
+                  color: "white",
+                },
+              }}
+            >
+              <MenuItem value="updated_at">{t("community.recentlyUpdated")}</MenuItem>
+              <MenuItem value="likes_count">{t("community.mostLiked")}</MenuItem>
+              <MenuItem value="created_at">{t("community.newest")}</MenuItem>
+            </Select>
+          </FormControl>
+          <PageSizeSelect sizes={COLLECTIONS_PAGE_SIZES} value={pageSize} columns={columns} onChange={setPageSize} />
+        </Box>
       </Box>
 
       <Box sx={{ mb: 4 }}>
         {publicCollections.length > 0 ? (
-          <CollectionGrid>
+          <CollectionGrid columns={columns}>
             {publicCollections.map((collection: CollectionListItemResponse) => {
               const card = (
                 <CollectionItem
@@ -200,7 +206,7 @@ export default function CommunityCollectionsPanel() {
                   timeout={BLOCKED_FADE_MS}
                   onExited={() => setFaded(true)}
                 >
-                  <Box data-testid="leaving-collection" aria-hidden={fading}>
+                  <Box data-testid="leaving-collection" aria-hidden={fading} sx={{ display: "flex" }}>
                     {card}
                   </Box>
                 </Fade>

@@ -4,9 +4,9 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useUrlPage } from "@hooks/useUrlPage";
 
-const renderAt = (url: string) =>
+const renderAt = (url: string, pageSize?: number) =>
   renderHook(
-    () => ({ page: useUrlPage("page"), location: useLocation() }),
+    () => ({ page: useUrlPage("page", pageSize), location: useLocation() }),
     {
       wrapper: ({ children }: { children: ReactNode }) => (
         <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
@@ -42,5 +42,21 @@ describe("useUrlPage", () => {
     act(() => result.current.page[1](1));
 
     expect(result.current.location.search).toBe("?tab=community");
+  });
+
+  it("keeps the size the page was counted with", () => {
+    const { result } = renderAt("/collections", 6);
+
+    act(() => result.current.page[1](3));
+    expect(result.current.location.search).toBe("?page=3&page_size=6");
+
+    act(() => result.current.page[1](1));
+    expect(result.current.location.search).toBe("");
+  });
+
+  it("opens the page of the same first item when the size is no longer the same", () => {
+    expect(renderAt("/collections?page=3&page_size=6", 6).result.current.page[0]).toBe(3);
+    expect(renderAt("/collections?page=3&page_size=6", 4).result.current.page[0]).toBe(4);
+    expect(renderAt("/collections?page=3&page_size=abc", 4).result.current.page[0]).toBe(3);
   });
 });

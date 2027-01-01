@@ -146,7 +146,7 @@ impl From<ShownWish> for WishResponse {
 
 /// `page` above 0, `limit` from 1 to 50 (8 by default), `user_uuid` a UUID in any form the uuid
 /// crate reads (pydantic-core reads it with the same crate), `search` up to 255 characters,
-/// `sort_order` newest or oldest exactly
+/// `sort_order` newest, oldest, artist or title exactly
 fn wishlist_query(params: &QueryParams) -> Result<WishlistQuery, ApiError> {
     let page = params.int_within("page", 1, 1..=i64::MAX)?;
     let limit = params.int_within("limit", 8, 1..=50)?;
@@ -165,6 +165,8 @@ fn wishlist_query(params: &QueryParams) -> Result<WishlistQuery, ApiError> {
     let order = match params.text("sort_order") {
         None | Some("newest") => AddedOrder::Newest,
         Some("oldest") => AddedOrder::Oldest,
+        Some("artist") => AddedOrder::Artist,
+        Some("title") => AddedOrder::Title,
         Some(_) => return Err(ApiError::validation()),
     };
     Ok(WishlistQuery {

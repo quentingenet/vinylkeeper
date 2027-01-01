@@ -16,7 +16,7 @@ use vinylkeeper_domain::records::{
 };
 
 use crate::blocks::not_blocked;
-use crate::works::work_key;
+use crate::works::{a_to_z, album_part, artist_part, work_key};
 
 #[derive(Clone)]
 pub struct PgCollectionRepository {
@@ -208,6 +208,22 @@ macro_rules! works {
     };
 }
 
+/// The works of a collection with the title of their card, that of the first pressing added (the
+/// order of `pressings`), followed by the given clauses, as a literal
+macro_rules! titled_works {
+    ($($clauses:expr),+) => {
+        concat!(
+            "SELECT work FROM (SELECT ",
+            work_key!(),
+            " AS work, (array_agg(nullif(a.title, '') ",
+            "ORDER BY ca.created_at ASC NULLS FIRST, a.id))[1] AS title ",
+            "FROM collection_album ca JOIN albums a ON a.id = ca.album_id ",
+            "WHERE ca.collection_id = $1 GROUP BY 1) g ",
+            $($clauses),+
+        )
+    };
+}
+
 /// The pressings of a collection (a PressingRow) followed by the given clauses, as a literal.
 /// The dates are those of the addition, or the album's own when the row has none.
 macro_rules! pressing_query {
@@ -358,7 +374,8 @@ impl CollectionRepository for PgCollectionRepository {
             PublicOrder::LikesCount => listed_query!(
                 "LEFT JOIN likes l ON l.collection_id = c.id WHERE ",
                 public_filter!(),
-                "GROUP BY c.id, u.id ORDER BY count(l.id) DESC LIMIT $2 OFFSET $3"
+                "GROUP BY c.id, u.id ORDER BY count(l.id) DESC, c.created_at DESC, c.id DESC \
+                 LIMIT $2 OFFSET $3"
             ),
         };
         let rows: Vec<ListedRow> = sqlx::query_as(sql)
@@ -556,6 +573,24 @@ impl CollectionRepository for PgCollectionRepository {
                 works!(),
                 ") g ORDER BY first_added ASC NULLS LAST, work LIMIT $2 OFFSET $3"
             ),
+            AddedOrder::Artist => titled_works!(
+                "ORDER BY ",
+                artist_part!("title"),
+                a_to_z!(),
+                ", ",
+                album_part!("title"),
+                a_to_z!(),
+                ", work LIMIT $2 OFFSET $3"
+            ),
+            AddedOrder::Title => titled_works!(
+                "ORDER BY ",
+                album_part!("title"),
+                a_to_z!(),
+                ", ",
+                artist_part!("title"),
+                a_to_z!(),
+                ", work LIMIT $2 OFFSET $3"
+            ),
         };
         sqlx::query_scalar(sql)
             .bind(collection_id)
@@ -600,7 +635,7 @@ impl CollectionRepository for PgCollectionRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<CollectionArtist>, AppError> {
-        // No tie-breaker, as in the Python backend: the seeds keep the dates distinct
+        // No tie-breaker on the dates, as in the Python backend: the seeds keep them distinct
         let sql = match order {
             AddedOrder::Newest => artist_query!(
                 added_dates!(),
@@ -609,6 +644,12 @@ impl CollectionRepository for PgCollectionRepository {
             AddedOrder::Oldest => artist_query!(
                 added_dates!(),
                 "ORDER BY cr.created_at ASC NULLS LAST LIMIT $2 OFFSET $3"
+            ),
+            AddedOrder::Artist | AddedOrder::Title => artist_query!(
+                added_dates!(),
+                "ORDER BY nullif(ar.title, '')",
+                a_to_z!(),
+                ", ar.id LIMIT $2 OFFSET $3"
             ),
         };
         let rows: Vec<ArtistRow> = sqlx::query_as(sql)

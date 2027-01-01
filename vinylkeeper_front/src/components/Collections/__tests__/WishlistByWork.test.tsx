@@ -67,17 +67,17 @@ describe("Wishlist cards", () => {
       isLoading: false, searchTerm: "", debouncedSearchTerm: "", total: 2, totalPages: 1, page: 1,
       onPageChange: vi.fn(), onPlay: vi.fn(), onDelete: vi.fn(), onGotIt: vi.fn(),
     };
-    render(<WishlistTabContent {...props} items={[card(1, [pressing(1), pressing(2)])]} />);
+    render(<WishlistTabContent layout={{ columns: 4, gap: 16 }} {...props} items={[card(1, [pressing(1), pressing(2)])]} />);
 
     expect(screen.queryByRole("button", { name: "Move to a collection" })).not.toBeInTheDocument();
     cleanup();
 
-    render(<WishlistTabContent {...props} items={[card(3, [pressing(3)])]} />);
+    render(<WishlistTabContent layout={{ columns: 4, gap: 16 }} {...props} items={[card(3, [pressing(3)])]} />);
     expect(screen.getByRole("button", { name: "Move to a collection" })).toBeInTheDocument();
     cleanup();
 
     // An artist goes into a collection too
-    render(<WishlistTabContent {...props} items={[card(4, [], "artist")]} />);
+    render(<WishlistTabContent layout={{ columns: 4, gap: 16 }} {...props} items={[card(4, [], "artist")]} />);
     expect(screen.getByRole("button", { name: "Move to a collection" })).toBeInTheDocument();
   });
 });

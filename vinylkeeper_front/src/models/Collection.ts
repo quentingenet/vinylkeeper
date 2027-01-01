@@ -204,3 +204,6 @@ export interface CollectionAlbumCopyData {
 }
 export type PaginatedArtistsResponse = PaginatedResponse<CollectionArtistResponse>;
 export type PaginatedCollectionListResponse = PaginatedResponse<CollectionListItemResponse>;
+
+/** The order of the albums, the artists or the wishlist of a collection: by date, or from A to Z */
+export type SortOrder = "newest" | "oldest" | "artist" | "title";

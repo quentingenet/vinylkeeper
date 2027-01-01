@@ -6,11 +6,13 @@ import {
 import MediaCard from "@components/Collections/MediaCard";
 import PaginationWithEllipsis from "@components/UI/PaginationWithEllipsis";
 import CardGrid from "@components/Collections/CardGrid";
+import type { GridLayout } from "@components/Collections/collectionGridLayout";
 
 type CollectionItem = CollectionAlbumResponse | CollectionArtistResponse;
 
 interface CollectionItemGridProps {
   items: CollectionItem[];
+  layout: GridLayout;
   itemType: "album" | "artist";
   onPlay: (item: CollectionItem) => void;
   onDelete?: (item: CollectionItem) => void;
@@ -25,6 +27,7 @@ interface CollectionItemGridProps {
 
 export default function CollectionItemGrid({
   items,
+  layout,
   itemType,
   onPlay,
   onDelete,
@@ -37,7 +40,7 @@ export default function CollectionItemGrid({
 }: CollectionItemGridProps) {
   return (
     <>
-      <CardGrid>
+      <CardGrid layout={layout}>
         {items.map((item) => (
           <MediaCard
             key={item.id}

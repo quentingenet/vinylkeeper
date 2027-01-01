@@ -56,20 +56,26 @@ impl PublicOrder {
     }
 }
 
-/// The order of the records or the artists of a collection, by when they were added. Any other
-/// value of `sort_order` is the default.
+/// The order of the records or the artists of a collection, by when they were added or from A to Z.
+/// Any other value of `sort_order` is the default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AddedOrder {
     /// Latest first (for a record: by its last pressing added)
     Newest,
     /// Earliest first (for a record: by its first pressing added)
     Oldest,
+    /// By artist, then by album (for a record: as named by its first pressing added)
+    Artist,
+    /// By album, then by artist. Artists have only their name: the same as `Artist`.
+    Title,
 }
 
 impl AddedOrder {
     pub fn from_param(sort_order: Option<&str>) -> Self {
         match sort_order {
             Some("oldest") => Self::Oldest,
+            Some("artist") => Self::Artist,
+            Some("title") => Self::Title,
             _ => Self::Newest,
         }
     }
@@ -587,6 +593,21 @@ mod tests {
         );
         for other in [None, Some(""), Some("name"), Some("Likes_count")] {
             assert_eq!(PublicOrder::from_param(other), PublicOrder::UpdatedAt);
+        }
+    }
+
+    #[test]
+    fn an_unknown_sort_order_is_newest() {
+        for (param, order) in [
+            ("newest", AddedOrder::Newest),
+            ("oldest", AddedOrder::Oldest),
+            ("artist", AddedOrder::Artist),
+            ("title", AddedOrder::Title),
+        ] {
+            assert_eq!(AddedOrder::from_param(Some(param)), order);
+        }
+        for other in [None, Some(""), Some("Title"), Some("name")] {
+            assert_eq!(AddedOrder::from_param(other), AddedOrder::Newest);
         }
     }
 

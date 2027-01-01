@@ -43,7 +43,7 @@ const recordsPage = (pressings: CollectionAlbumResponse[]): PaginatedRecordsResp
 
 const setup = (pressings: CollectionAlbumResponse[]) => {
   const queryClient = new QueryClient();
-  const pageKey = queryKeys.collections.recordsPage(7, 1, "newest");
+  const pageKey = queryKeys.collections.recordsPage(7, 1, 8, "newest");
   const searchKey = queryKeys.collections.searchQuery(7, "album", "album");
   queryClient.setQueryData(pageKey, recordsPage(pressings));
   queryClient.setQueryData<CollectionSearchResponse>(searchKey, {

@@ -4,14 +4,11 @@ import {
   type CollectionResponse,
   type CollectionListItemResponse,
 } from "@services/CollectionApiService";
-import { useCollections, useSaveCollectionCopy } from "@hooks/useCollections";
+import { useDeleteCollection, useSaveCollectionCopy } from "@hooks/useCollections";
 import { useLikeButton } from "@hooks/useLikeButton";
 import CoverMosaic from "@components/Collections/CoverMosaic";
 import ShareCollectionButton from "@components/Collections/ShareCollectionButton";
-import {
-  COLLECTION_CARD_MARGIN,
-  COLLECTION_CARD_WIDTH,
-} from "@components/Collections/collectionGridLayout";
+import { useCompactCards } from "@components/Collections/compactCards";
 import {
   Card,
   CardContent,
@@ -36,7 +33,8 @@ import EditIcon from "@mui/icons-material/Edit";
 import SaveIcon from "@mui/icons-material/Save";
 import PersonIcon from "@mui/icons-material/Person";
 import FavoriteIcon from "@mui/icons-material/Favorite";
-import { truncateText } from "@utils/GlobalUtils";
+import { zoomPulse } from "@utils/Animations";
+import { shortUsername } from "@utils/GlobalUtils";
 import { isApiError } from "@utils/apiError";
 import { oneSaveMessage } from "@components/Collections/discogsImportLabels";
 import { createPortal } from "react-dom";
@@ -68,6 +66,7 @@ export default function CollectionItem({
   showOwner,
 }: CollectionItemProps) {
   const { t } = useTranslation("collections");
+  const compact = useCompactCards();
   // The full CollectionResponse has no list-view fields: derive them
   const previewImages =
     "preview_images" in collection ? collection.preview_images ?? [] : [];
@@ -83,7 +82,7 @@ export default function CollectionItem({
   const [statusMessage, setStatusMessage] = useState("");
   const [statusSeverity, setStatusSeverity] = useState<"success" | "error">("success");
 
-  const { deleteCollection, isDeletingCollection } = useCollections();
+  const { mutate: deleteCollection, isPending: isDeletingCollection } = useDeleteCollection();
   const saveCopy = useSaveCollectionCopy();
   const {
     localIsLiked,
@@ -176,10 +175,11 @@ export default function CollectionItem({
           position: "relative",
           cursor: "pointer",
           "&:hover": { boxShadow: 6 },
-          width: COLLECTION_CARD_WIDTH,
-          height: 380,
+          width: "100%",
+          // The card just liked grows for a moment, over its neighbours
+          zIndex: likeCooldown ? 1 : "auto",
+          animation: likeCooldown ? `${zoomPulse} 700ms ease` : "none",
           p: 0,
-          m: COLLECTION_CARD_MARGIN,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -191,8 +191,9 @@ export default function CollectionItem({
           sx={{
             color: localIsLiked ? colors.likeGold : "grey.400",
             position: "absolute",
-            top: 12,
-            right: 12,
+            top: compact ? 4 : 12,
+            right: compact ? 4 : 12,
+            p: compact ? 0.5 : 1,
             zIndex: 2,
             background: "rgba(30,30,30,0.5)",
             transition: "transform 0.15s, color 0.15s, background 0.15s",
@@ -204,14 +205,20 @@ export default function CollectionItem({
             "&:active": { transform: "scale(0.95)" },
           }}
         >
-          <FavoriteIcon sx={{ fontSize: "30px" }} />
+          <FavoriteIcon sx={{ fontSize: compact ? "22px" : "30px" }} />
         </IconButton>
         <ShareCollectionButton
           shareToken={collection.share_token}
           name={collection.name}
           ownerUsername={collection.owner?.username}
           isPublic={localIsPublic}
-          sx={{ position: "absolute", top: 12, left: 12, zIndex: 2 }}
+          sx={{
+            position: "absolute",
+            top: compact ? 4 : 12,
+            left: compact ? 4 : 12,
+            zIndex: 2,
+            ...(compact && { "& .MuiIconButton-root": { p: 0.5 }, "& .MuiSvgIcon-root": { fontSize: "22px" } }),
+          }}
         />
 
         <Box
@@ -225,9 +232,10 @@ export default function CollectionItem({
             data-testid="collection-content-counts"
             sx={{
               position: "absolute",
-              left: 8,
-              bottom: 8,
-              px: 1,
+              left: compact ? 4 : 8,
+              bottom: compact ? 4 : 8,
+              px: compact ? 0.5 : 1,
+              fontSize: compact ? "0.65rem" : undefined,
               py: 0.25,
               borderRadius: 1,
               color: "common.white",
@@ -240,40 +248,42 @@ export default function CollectionItem({
         </Box>
 
         <CardContent
-          sx={{ flexGrow: 1, display: "flex", flexDirection: "column", p: 2, minHeight: 0 }}
+          sx={{ flexGrow: 1, display: "flex", flexDirection: "column", px: compact ? 1 : 1.5, py: 1, "&:last-child": { pb: 1 }, minHeight: 0 }}
         >
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-            <Typography
-              variant="h6"
-              component="div"
-              sx={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200 }}
-            >
-              {collection.name}
-            </Typography>
-          </Box>
-
           <Typography
-            variant="body2"
-            gutterBottom
-            sx={{
-              color: "text.secondary",
-              flexShrink: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              maxWidth: "100%",
-            }}
+            variant="h6"
+            component="div"
+            noWrap
+            title={collection.name}
+            sx={{ fontWeight: 700, lineHeight: 1.3, fontSize: compact ? "1rem" : undefined }}
           >
-            {collection.description}
+            {collection.name}
           </Typography>
 
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: "auto", pt: 2 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {collection.description && (
+            <Typography variant="body2" noWrap title={collection.description} sx={{ color: "text.secondary", flexShrink: 0 }}>
+              {collection.description}
+            </Typography>
+          )}
+
+          <Box
+            sx={{
+              display: "flex",
+              // The switch above the buttons: both do not hold on the line of a compact card
+              flexDirection: compact ? "column" : "row",
+              justifyContent: "space-between",
+              alignItems: compact ? "flex-start" : "center",
+              gap: 0.5,
+              mt: "auto",
+              pt: 0.5,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, maxWidth: "100%" }}>
               {showOwner && (
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
                   <PersonIcon fontSize="small" color="action" />
-                  <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                    {collection.owner?.username || t("item.unknownOwner")}
+                  <Typography variant="body2" noWrap title={collection.owner?.username} sx={{ color: "text.secondary" }}>
+                    {collection.owner ? shortUsername(collection.owner.username) : t("item.unknownOwner")}
                   </Typography>
                 </Box>
               )}
@@ -281,12 +291,13 @@ export default function CollectionItem({
                 <FormControlLabel
                   control={<Switch checked={localIsPublic} onChange={handleToggle} size="small" />}
                   label={localIsPublic ? t("item.public") : t("item.private")}
-                  sx={{ m: 0 }}
+                  sx={{ m: 0, minWidth: 0 }}
+                  slotProps={{ typography: { noWrap: true } }}
                 />
               )}
             </Box>
             {isOwner && (
-              <Box sx={{ display: "flex", gap: 1 }}>
+              <Box sx={{ display: "flex", gap: compact ? 0.5 : 0, flexShrink: 0 }}>
                 <Tooltip title={t("item.edit")}>
                   <span style={{ display: "inline-flex" }}>
                     <IconButton size="small" aria-label={t("item.edit")} onClick={handleEdit} sx={{ color: "primary.main" }}>
@@ -329,9 +340,9 @@ export default function CollectionItem({
           </Box>
 
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-            <Typography variant="caption" sx={{ color: "text.secondary", mt: 1, display: "block" }}>
+            <Typography variant="caption" noWrap sx={{ color: "text.secondary" }}>
               {t("item.createdOn", { date: formatDate(collection.created_at) })}
-              {!showOwner && t("item.byOwner", { name: truncateText(collection.owner?.username || t("item.unknownOwner"), 10) })}
+              {!showOwner && !compact && t("item.byOwner", { name: collection.owner ? shortUsername(collection.owner.username) : t("item.unknownOwner") })}
             </Typography>
             {localLikesCount > 0 && (
               <Typography
@@ -339,6 +350,8 @@ export default function CollectionItem({
                 sx={{
                   color: colors.textLight,
                   fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                   transition: "transform 0.3s cubic-bezier(.68,-0.55,.27,1.55)",
                   transform: likeBounce ? "scale(1.35)" : "scale(1)",
                   display: "inline-block",

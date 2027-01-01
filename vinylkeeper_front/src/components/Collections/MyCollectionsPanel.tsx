@@ -15,15 +15,19 @@ import {
   CollectionListItemResponse,
 } from "@services/CollectionApiService";
 import ModalCollection from "@components/Collections/ModalCollection";
-import { ITEMS_PER_PAGE } from "@utils/GlobalUtils";
+import PageSizeSelect from "@components/Collections/PageSizeSelect";
+import { COLLECTIONS_PAGE_SIZES, fullRowsPageSize } from "@utils/pageSize";
+import { COLLECTIONS_PAGE_SIZE_KEY, usePageSizePreference } from "@hooks/usePageSizePreference";
+import { useLastPageWhenEmpty } from "@hooks/useLastPageWhenEmpty";
 import { useCollections } from "@hooks/useCollections";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { EGlobalUrls, COLLECTIONS_PAGE_PARAM } from "@utils/GlobalUrls";
+import useDetectMobile from "@hooks/useDetectMobile";
 import { useDebounce } from "@hooks/useDebounce";
 import { useUrlPage } from "@hooks/useUrlPage";
 import { useTranslation } from "react-i18next";
 
-export default function MyCollectionsPanel() {
+export default function MyCollectionsPanel({ columns }: { columns: number }) {
   const { t } = useTranslation("collections");
   const [modalState, setModalState] = useState({
     isOpen: false,
@@ -31,10 +35,13 @@ export default function MyCollectionsPanel() {
     collection: undefined as CollectionResponse | undefined,
     isPublic: false,
   });
-  const [page, setPage] = useUrlPage(COLLECTIONS_PAGE_PARAM);
-  // Starts at the page of the URL: no request for page 1 before it
-  const [debouncedPage, setDebouncedPage] = useState(page);
-  const itemsPerPage = ITEMS_PER_PAGE;
+  const [pageSize, setPageSize] = usePageSizePreference(COLLECTIONS_PAGE_SIZE_KEY, COLLECTIONS_PAGE_SIZES);
+  const itemsPerPage = fullRowsPageSize(pageSize, columns);
+  const [page, setPage] = useUrlPage(COLLECTIONS_PAGE_PARAM, itemsPerPage);
+  // Starts at the page of the URL: no request for page 1 before it. The page and its size change
+  // together: one page number of a size means nothing in another.
+  const [requested, setRequested] = useState({ page, itemsPerPage });
+  const { isMobile } = useDetectMobile();
   const navigate = useNavigate();
   const location = useLocation();
   // Discogs sends the user back here after the authorization (?discogs=connected, denied...):
@@ -56,10 +63,10 @@ export default function MyCollectionsPanel() {
   // Debounce page changes to avoid too many requests
   useDebounce(
     () => {
-      setDebouncedPage(page);
+      setRequested({ page, itemsPerPage });
     },
     300,
-    [page]
+    [page, itemsPerPage]
   );
 
   const {
@@ -70,7 +77,10 @@ export default function MyCollectionsPanel() {
     isError,
     handleSwitchVisibility,
     refreshCollections,
-  } = useCollections(debouncedPage, itemsPerPage);
+  } = useCollections(requested.page, requested.itemsPerPage);
+
+  // Deleting the last collection of a page leaves it empty: show the last page that still exists instead
+  useLastPageWhenEmpty(requested.page, setPage, collectionsLoading ? undefined : collections.length, totalPages);
 
   const handleOpenModalCollection = (
     isUpdating: boolean,
@@ -117,7 +127,7 @@ export default function MyCollectionsPanel() {
   }
 
   return (
-    <Box>
+    <Box sx={{ width: "100%" }}>
       <ModalCollection
         collection={modalState.collection}
         openModal={modalState.isOpen}
@@ -183,8 +193,15 @@ export default function MyCollectionsPanel() {
         startError={startImport.error}
       />
 
-      {collections && collections.length > 0 ? (
+      {collections.length > 0 && (
+        <Box sx={{ display: "flex", justifyContent: isMobile ? "center" : "flex-end", mt: 2, mb: isMobile ? 2 : 0 }}>
+          <PageSizeSelect sizes={COLLECTIONS_PAGE_SIZES} value={pageSize} columns={columns} onChange={setPageSize} />
+        </Box>
+      )}
+
+      {collections.length > 0 ? (
         <CollectionGrid
+          columns={columns}
           sx={{
             cursor: "pointer",
             transition: "transform 0.2s ease-in-out",

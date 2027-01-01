@@ -11,7 +11,7 @@ use vinylkeeper_domain::wishlist::{Wish, WishedPressing, WishlistCard};
 
 use crate::blocks::not_blocked;
 use crate::catalog;
-use crate::works::work_key;
+use crate::works::{a_to_z, album_part, artist_part, work_key};
 
 #[derive(Clone)]
 pub struct PgWishlistRepository {
@@ -61,12 +61,18 @@ macro_rules! searched_wishes {
     };
 }
 
-/// One page of cards in the order given, then their wishes, first added first
+/// One page of cards in the order given, then their wishes, first added first. The order reads the
+/// dates of the groups, or the columns given with it.
 macro_rules! cards_query {
-    ($order:literal) => {
+    ($order:expr) => {
+        cards_query!(columns: "", $order)
+    };
+    (columns: $columns:expr, $order:expr) => {
         searched_wishes!(
             ", groups AS (SELECT work, min(created_at) AS first_added, ",
-            "max(created_at) AS last_added FROM wishes GROUP BY work), ",
+            "max(created_at) AS last_added",
+            $columns,
+            " FROM wishes GROUP BY work), ",
             "page AS (SELECT work, row_number() OVER (ORDER BY ",
             $order,
             ", work) AS position FROM groups ORDER BY ",
@@ -75,6 +81,24 @@ macro_rules! cards_query {
             "SELECT p.position, w.id, w.external_id, w.entity_type, w.title, w.image_url, ",
             "w.created_at, w.release_year, w.country, w.label, w.catno, w.formats ",
             "FROM page p JOIN wishes w USING (work) ORDER BY p.position, w.created_at, w.id"
+        )
+    };
+}
+
+/// The cards from A to Z, by the columns `artist` and `album` in the order given: the two parts of
+/// the title shown, that of the first wish. The name of an artist is never split.
+macro_rules! titled_cards_query {
+    ($first:literal, $second:literal) => {
+        cards_query!(
+            columns: concat!(
+                ", (array_agg(CASE WHEN entity_type = 'album' THEN ",
+                artist_part!("nullif(title, '')"),
+                " ELSE nullif(title, '') END ORDER BY created_at, id))[1] AS artist, ",
+                "(array_agg(CASE WHEN entity_type = 'album' THEN ",
+                album_part!("nullif(title, '')"),
+                " ELSE nullif(title, '') END ORDER BY created_at, id))[1] AS album"
+            ),
+            concat!($first, a_to_z!(), ", ", $second, a_to_z!())
         )
     };
 }
@@ -304,6 +328,8 @@ impl WishlistRepository for PgWishlistRepository {
         let sql = match order {
             AddedOrder::Newest => cards_query!("last_added DESC"),
             AddedOrder::Oldest => cards_query!("first_added ASC"),
+            AddedOrder::Artist => titled_cards_query!("artist", "album"),
+            AddedOrder::Title => titled_cards_query!("album", "artist"),
         };
         let rows: Vec<CardRow> = sqlx::query_as(sql)
             .bind(member_id)

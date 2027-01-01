@@ -17,6 +17,7 @@ import type {
   SharedCollectionResponse,
   SharedItemsKind,
   SharedItemsResponse,
+  SortOrder,
 } from "@models/Collection";
 
 export type {
@@ -176,7 +177,7 @@ export class CollectionApiService extends BaseApiService {
     collectionId: number,
     page: number = 1,
     limit: number = 12,
-    sortOrder: "newest" | "oldest" = "newest"
+    sortOrder: SortOrder = "newest"
   ): Promise<PaginatedRecordsResponse> {
     return this.get<PaginatedRecordsResponse>(
       `/collections/${collectionId}/records?page=${page}&limit=${limit}&sort_order=${sortOrder}`
@@ -211,7 +212,7 @@ export class CollectionApiService extends BaseApiService {
     collectionId: number,
     page: number = 1,
     limit: number = 12,
-    sortOrder: "newest" | "oldest" = "newest"
+    sortOrder: SortOrder = "newest"
   ): Promise<PaginatedArtistsResponse> {
     return this.get<PaginatedArtistsResponse>(
       `/collections/${collectionId}/artists?page=${page}&limit=${limit}&sort_order=${sortOrder}`
@@ -308,7 +309,7 @@ export const collectionApiService = {
     collectionId: number,
     page: number = 1,
     limit: number = 12,
-    sortOrder: "newest" | "oldest" = "newest"
+    sortOrder: SortOrder = "newest"
   ) =>
     collectionApiServiceInstance.getCollectionArtistsPaginated(
       collectionId,
@@ -330,7 +331,7 @@ export const collectionApiService = {
     collectionId: number,
     page?: number,
     limit?: number,
-    sortOrder?: "newest" | "oldest"
+    sortOrder?: SortOrder
   ) => collectionApiServiceInstance.getCollectionRecordsPaginated(collectionId, page, limit, sortOrder),
   addAlbumCopy: (collectionId: number, albumId: number, data: CollectionAlbumCopyData) =>
     collectionApiServiceInstance.addAlbumCopy(collectionId, albumId, data),

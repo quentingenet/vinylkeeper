@@ -5,6 +5,7 @@ import PaginationWithEllipsis from "@components/UI/PaginationWithEllipsis";
 import LoadingCenter from "@components/UI/LoadingCenter";
 import EmptyState from "@components/UI/EmptyState";
 import CardGrid from "@components/Collections/CardGrid";
+import type { GridLayout } from "@components/Collections/collectionGridLayout";
 import { useTranslation } from "react-i18next";
 
 interface WishlistTabContentProps {
@@ -12,6 +13,7 @@ interface WishlistTabContentProps {
   searchTerm: string;
   debouncedSearchTerm: string;
   items: WishlistItemResponse[];
+  layout: GridLayout;
   total: number;
   totalPages: number;
   page: number;
@@ -33,6 +35,7 @@ export default function WishlistTabContent({
   searchTerm,
   debouncedSearchTerm,
   items,
+  layout,
   total,
   totalPages,
   page,
@@ -59,7 +62,7 @@ export default function WishlistTabContent({
         <Typography variant="h6" sx={{ mb: 2, color: "primary.main" }}>
           {t("wishlist.results", { term: debouncedSearchTerm, count: total })}
         </Typography>
-        <CardGrid>
+        <CardGrid layout={layout}>
           {items.map((item) => (
             <MediaCard
               key={item.id}
@@ -87,7 +90,7 @@ export default function WishlistTabContent({
 
   return (
     <>
-      <CardGrid>
+      <CardGrid layout={layout}>
         {items.map((item) => (
           <MediaCard
             key={item.id}

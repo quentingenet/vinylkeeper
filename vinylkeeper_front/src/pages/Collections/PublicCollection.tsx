@@ -19,6 +19,7 @@ import { buildProxyImageUrl } from "@utils/ImageProxyHelper";
 import { EGlobalUrls, registerUrl, sharedCollectionUrl } from "@utils/GlobalUrls";
 import { parseShareToken, retryCollection, unavailableReason } from "@utils/collectionAvailability";
 import { queryKeys } from "@utils/queryKeys";
+import { shortUsername } from "@utils/GlobalUtils";
 import { useTranslation } from "react-i18next";
 
 const DISCOGS_URL = "https://www.discogs.com";
@@ -213,7 +214,7 @@ function SharedCollection({ collection, kind, list, onTabChange, onPageChange, o
       </Typography>
       {collection.owner_username && (
         <Typography variant="body1" sx={{ color: "text.secondary" }}>
-          {t("shared.by", { name: collection.owner_username })}
+          {t("shared.by", { name: shortUsername(collection.owner_username) })}
         </Typography>
       )}
       {collection.description && (

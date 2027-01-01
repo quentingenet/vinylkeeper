@@ -8,7 +8,7 @@ const saveCopyMutate = vi.hoisted(() => vi.fn());
 const deleteCollectionMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@hooks/useCollections", () => ({
-  useCollections: () => ({ deleteCollection: deleteCollectionMock, isDeletingCollection: false }),
+  useDeleteCollection: () => ({ mutate: deleteCollectionMock, isPending: false }),
   useSaveCollectionCopy: () => ({ mutate: saveCopyMutate, isPending: false }),
 }));
 vi.mock("@hooks/useLikeButton", () => ({

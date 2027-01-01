@@ -1,5 +1,5 @@
 import { logger } from "@utils/logger";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import {
   collectionApiService,
   type CollectionListItemResponse,
@@ -14,7 +14,7 @@ import { queryKeys } from "@utils/queryKeys";
 import { applyCollectionAlbum } from "@utils/collectionCache";
 import { type ApiError } from "@utils/apiError";
 import { useUserContext } from "@contexts/UserContext";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 interface ICollectionVisibilityUpdate {
   collectionId: number;
@@ -30,9 +30,7 @@ interface UseCollectionsReturn {
   handleSwitchVisibility: (collectionId: number, newIsPublic: boolean) => void;
   refreshCollections: () => void;
   createCollection: (data: CollectionCreate) => void;
-  deleteCollection: (collectionId: number) => void;
   isCreatingCollection: boolean;
-  isDeletingCollection: boolean;
 }
 
 export const useCollections = (
@@ -42,9 +40,12 @@ export const useCollections = (
   const queryClient = useQueryClient();
   const { currentUser } = useUserContext();
 
-  // Invalidate all collection queries when user changes
+  // Invalidate all collection queries when user changes, not when the page or its size does: that
+  // would fetch the page left once more
+  const checkedUser = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (currentUser?.user_uuid) {
+    if (currentUser?.user_uuid && checkedUser.current !== currentUser.user_uuid) {
+      checkedUser.current = currentUser.user_uuid;
       // Only invalidate if we don't have data for the current page
       const currentData = queryClient.getQueryData(
         queryKeys.collections.list(currentUser?.user_uuid, page, itemsPerPage)
@@ -193,55 +194,6 @@ export const useCollections = (
     },
   });
 
-  // Optimistic delete collection mutation
-  const deleteCollectionMutation = useMutation<{ message: string }, ApiError, number>({
-    mutationFn: (collectionId: number) =>
-      collectionApiService.deleteCollection(collectionId),
-    onMutate: async (collectionId) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.collections.forUser(currentUser?.user_uuid) });
-
-      const previousCollections =
-        queryClient.getQueryData<PaginatedCollectionListResponse>(
-          queryKeys.collections.list(currentUser?.user_uuid, page, itemsPerPage)
-        );
-
-      if (previousCollections) {
-        queryClient.setQueryData<PaginatedCollectionListResponse>(
-          queryKeys.collections.list(currentUser?.user_uuid, page, itemsPerPage),
-          {
-            ...previousCollections,
-            items: previousCollections.items.filter(
-              (item) => item.id !== collectionId
-            ),
-            total: Math.max(0, previousCollections.total - 1),
-          }
-        );
-      }
-
-      return { previousCollections };
-    },
-    onError: (_err, _collectionId, context) => {
-      // If the mutation fails, use the context returned from onMutate to roll back
-      if (
-        context &&
-        typeof context === "object" &&
-        "previousCollections" in context &&
-        context.previousCollections
-      ) {
-        queryClient.setQueryData(
-          queryKeys.collections.list(currentUser?.user_uuid, page, itemsPerPage),
-          context.previousCollections
-        );
-      }
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.collections.forUser(currentUser?.user_uuid) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.collections.public.all() }),
-      ]);
-    },
-  });
-
   return {
     collections: collectionsData?.items || [],
     totalPages: collectionsData?.total_pages || 0,
@@ -255,11 +207,46 @@ export const useCollections = (
       });
     },
     createCollection: createCollectionMutation.mutate,
-    deleteCollection: deleteCollectionMutation.mutate,
     isCreatingCollection: createCollectionMutation.isPending,
-    isDeletingCollection: deleteCollectionMutation.isPending,
   };
 };
+
+/**
+ * Delete a collection: it leaves the lists of the user at once, and comes back if the API refuses. Apart
+ * from useCollections, which loads a list: every card has this action.
+ */
+export function useDeleteCollection() {
+  const queryClient = useQueryClient();
+  const { currentUser } = useUserContext();
+  const listsKey = queryKeys.collections.forUser(currentUser?.user_uuid);
+
+  return useMutation<{ message: string }, ApiError, number, { previousLists: [QueryKey, unknown][] }>({
+    mutationFn: (collectionId) => collectionApiService.deleteCollection(collectionId),
+    onMutate: async (collectionId) => {
+      await queryClient.cancelQueries({ queryKey: listsKey });
+      const previousLists = queryClient.getQueriesData({ queryKey: listsKey });
+      queryClient.setQueriesData<PaginatedCollectionListResponse>({ queryKey: listsKey }, (list) =>
+        list?.items.some((item) => item.id === collectionId)
+          ? {
+              ...list,
+              items: list.items.filter((item) => item.id !== collectionId),
+              total: Math.max(0, list.total - 1),
+            }
+          : list
+      );
+      return { previousLists };
+    },
+    onError: (_error, _collectionId, context) => {
+      context?.previousLists.forEach(([queryKey, list]) => queryClient.setQueryData(queryKey, list));
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: listsKey }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.collections.public.all() }),
+      ]);
+    },
+  });
+}
 
 /** Add, update and delete copies of an album; each call answers the album with all its copies. */
 export function useAlbumCopies(collectionId: number) {

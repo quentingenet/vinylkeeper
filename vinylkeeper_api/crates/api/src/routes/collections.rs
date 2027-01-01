@@ -393,8 +393,8 @@ pub async fn public_collections(
     Ok((session.cookie, Json(cards.into())))
 }
 
-/// `page` above 0, `limit` from 1 to 50 (12 by default), `sort_order` oldest or anything else for
-/// newest
+/// `page` above 0, `limit` from 1 to 50 (12 by default), `sort_order` oldest, artist or title
+/// (from A to Z), or anything else for newest
 pub async fn records(
     session: CurrentMember,
     PathId(id): PathId,

@@ -9,7 +9,7 @@ import {
   ReplacePressingRequest,
   MoveToCollectionResponse,
 } from "@models/IExternalReference";
-import type { CollectionAlbumResponse } from "@models/Collection";
+import type { CollectionAlbumResponse, SortOrder } from "@models/Collection";
 import { BaseApiService } from "./BaseApiService";
 import i18n from "@utils/i18n";
 
@@ -99,7 +99,7 @@ export class ExternalReferenceService extends BaseApiService {
     page: number = 1,
     limit: number = 8,
     userUuid?: string,
-    sortOrder: string = "newest",
+    sortOrder: SortOrder = "newest",
     search?: string
   ): Promise<PaginatedWishlistResponse> {
     try {
@@ -139,7 +139,7 @@ export const externalReferenceApiService = {
     page: number = 1,
     limit: number = 8,
     userUuid?: string,
-    sortOrder: string = "newest",
+    sortOrder: SortOrder = "newest",
     search?: string
   ) =>
     externalReferenceServiceInstance.getUserWishlistPaginated(page, limit, userUuid, sortOrder, search),

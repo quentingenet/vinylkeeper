@@ -11,7 +11,7 @@ function Probe() {
 const renderAt = (width: number) => {
   Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
   return render(
-    <CardGrid>
+    <CardGrid layout={{ columns: 4, gap: 20 }}>
       <Probe />
     </CardGrid>
   );
@@ -36,5 +36,7 @@ describe("CardGrid", () => {
 
     expect(screen.getByText("large")).toBeInTheDocument();
     expect(screen.getByText("large").parentElement?.className).not.toContain("twoColumns");
+    // The room of 4 cards and their 3 gaps, whatever the width left
+    expect(screen.getByText("large").parentElement).toHaveStyle({ maxWidth: "1060px", gap: "20px" });
   });
 });

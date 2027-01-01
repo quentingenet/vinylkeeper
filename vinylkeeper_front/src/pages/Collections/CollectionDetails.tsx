@@ -16,6 +16,14 @@ import {
   type PaginatedWishlistResponse,
 } from "@models/IExternalReference";
 import MoveToCollectionDialog, { type WantedRecord } from "@components/Collections/MoveToCollectionDialog";
+import type { SortOrder } from "@models/Collection";
+import PageSizeSelect from "@components/Collections/PageSizeSelect";
+import { mediaGridLayout, type GridLayout } from "@components/Collections/collectionGridLayout";
+import { listSelectSx } from "@components/Collections/listSelectStyles";
+import { useGridLayout } from "@hooks/useGridLayout";
+import { useListPage } from "@hooks/useListPage";
+import { RECORDS_PAGE_SIZE_KEY, usePageSizePreference } from "@hooks/usePageSizePreference";
+import { RECORDS_PAGE_SIZES, fullRowsPageSize } from "@utils/pageSize";
 import { useWishlist } from "@hooks/useWishlist";
 import { useLastPageWhenEmpty } from "@hooks/useLastPageWhenEmpty";
 import {
@@ -62,6 +70,7 @@ import EmptyState from "@components/UI/EmptyState";
 import VinylSpinner from "@components/UI/VinylSpinner";
 import { useTranslation } from "react-i18next";
 import { formatLocale } from "@utils/i18n";
+import { shortUsername } from "@utils/GlobalUtils";
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -95,12 +104,14 @@ function TabPanel(props: TabPanelProps) {
       aria-labelledby={`collection-tab-${index}`}
       {...other}
     >
-      {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+      {value === index && <Box sx={{ px: TAB_PANEL_SIDE_PADDING, py: 3 }}>{children}</Box>}
     </div>
   );
 }
 
-type SortOrder = "newest" | "oldest";
+// Theme spacing on the sides of the cards of a tab, left out of the width measured for them. Small: a
+// 14" laptop holds 4 cards with it, the menu open.
+const TAB_PANEL_SIDE_PADDING = 1;
 
 const TAB = {
   ALBUMS: 0,
@@ -108,7 +119,32 @@ const TAB = {
   WISHLIST: 2,
 } as const;
 
+/** Measures the room for the cards, then shows the collection: its page size depends on the cards per row */
 export default function CollectionDetails() {
+  const { isMobile } = useDetectMobile();
+  const { rulerRef, layout } = useGridLayout(mediaGridLayout);
+
+  return (
+    <Box
+      sx={{
+        padding: isMobile ? "16px" : "32px",
+        maxWidth: isMobile ? "100%" : "1500px",
+        // Never wider than the page area: a fixed minimum overflowed (and was cut) next to the side menu
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: isMobile ? "0" : "0 auto",
+        width: "100%",
+      }}
+    >
+      <Box aria-hidden sx={{ px: TAB_PANEL_SIDE_PADDING }}>
+        <div ref={rulerRef} />
+      </Box>
+      {layout && <CollectionContent layout={layout} />}
+    </Box>
+  );
+}
+
+function CollectionContent({ layout }: { layout: GridLayout }) {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("collections");
   const collectionId = parseCollectionId(id) ?? 0;
@@ -123,6 +159,8 @@ export default function CollectionDetails() {
 
   // Sort order state
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  // An artist has no album to sort by: that order, chosen in another tab, is by name here
+  const artistsSort: SortOrder = sortOrder === "title" ? "artist" : sortOrder;
 
   // Search state
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -130,11 +168,11 @@ export default function CollectionDetails() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Pagination states
-  const [albumsPage, setAlbumsPage] = useState(1);
-  const [artistsPage, setArtistsPage] = useState(1);
-  const [wishlistPage, setWishlistPage] = useState(1);
-  const limit = 8;
-  const wishlistLimit = 8;
+  const [pageSize, setPageSize] = usePageSizePreference(RECORDS_PAGE_SIZE_KEY, RECORDS_PAGE_SIZES);
+  const limit = fullRowsPageSize(pageSize, layout.columns);
+  const [albumsPage, setAlbumsPage] = useListPage(limit);
+  const [artistsPage, setArtistsPage] = useListPage(limit);
+  const [wishlistPage, setWishlistPage] = useListPage(limit);
 
   // Modal states
   const [playbackModalOpen, setPlaybackModalOpen] = useState(false);
@@ -172,7 +210,7 @@ export default function CollectionDetails() {
     isLoading: isLoadingAlbums,
     error: albumsError,
   } = useQuery<PaginatedRecordsResponse>({
-    queryKey: queryKeys.collections.recordsPage(collectionId, albumsPage, sortOrder),
+    queryKey: queryKeys.collections.recordsPage(collectionId, albumsPage, limit, sortOrder),
     queryFn: () =>
       collectionApiService.getCollectionRecordsPaginated(
         collectionId,
@@ -193,13 +231,13 @@ export default function CollectionDetails() {
     isLoading: isLoadingArtists,
     error: artistsError,
   } = useQuery<PaginatedArtistsResponse>({
-    queryKey: queryKeys.collections.artistsPage(collectionId, artistsPage, sortOrder),
+    queryKey: queryKeys.collections.artistsPage(collectionId, artistsPage, limit, artistsSort),
     queryFn: () =>
       collectionApiService.getCollectionArtistsPaginated(
         collectionId,
         artistsPage,
         limit,
-        sortOrder
+        artistsSort
       ),
     enabled: !!collectionId && tabValue === TAB.ARTISTS,
   });
@@ -218,7 +256,7 @@ export default function CollectionDetails() {
     totalPages: wishlistTotalPages,
     total: wishlistTotal,
     wishlistLoading: isLoadingWishlist,
-  } = useWishlist(wishlistPage, wishlistLimit, shouldLoadWishlist, ownerUuid, sortOrder, wishlistSearch);
+  } = useWishlist(wishlistPage, limit, shouldLoadWishlist, ownerUuid, sortOrder, wishlistSearch);
 
   // Whatever emptied the last page of the wishlist (a removal, or a move to a collection from the
   // pressings dialog), the page left behind shows nothing: go back to the last page that still exists
@@ -290,7 +328,7 @@ export default function CollectionDetails() {
       collectionApiService.removeArtistFromCollection(collectionId, artistId),
     onSuccess: (_data, artistId) => {
       queryClient.setQueryData<PaginatedArtistsResponse>(
-        queryKeys.collections.artistsPage(collectionId, artistsPage, sortOrder),
+        queryKeys.collections.artistsPage(collectionId, artistsPage, limit, artistsSort),
         (old) =>
           old
             ? { ...old, items: old.items.filter((item) => item.id !== artistId), total: Math.max(0, old.total - 1) }
@@ -321,7 +359,7 @@ export default function CollectionDetails() {
       );
       // Avoid empty page after last-item deletion: go back to the previous page
       if (ownerWishlistItems.length === 1 && wishlistPage > 1) {
-        setWishlistPage((prev) => prev - 1);
+        setWishlistPage(wishlistPage - 1);
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.wishlist.all() });
@@ -491,6 +529,13 @@ export default function CollectionDetails() {
     }
   };
 
+  // The order and the page size stay in place while a page loads; a list known to be empty has none
+  const showsListOptions =
+    tabValue === TAB.WISHLIST ||
+    (tabValue === TAB.ALBUMS ? albumsData?.items.length !== 0 : artistsData?.items.length !== 0);
+  // The search in the albums or the artists answers everything at once, without pages
+  const isPaginated = tabValue === TAB.WISHLIST || debouncedSearchTerm.trim().length < 2;
+
   useDocumentTitle(
     collectionDetails?.name ? t("details.metaTitle", { name: collectionDetails.name }) : null
   );
@@ -523,17 +568,7 @@ export default function CollectionDetails() {
   });
 
   return (
-    <Box
-      sx={{
-        padding: isMobile ? "16px" : "32px",
-        maxWidth: isMobile ? "100%" : "1500px",
-        // Never wider than the page area: a fixed minimum overflowed (and was cut) next to the side menu
-        minWidth: 0,
-        boxSizing: "border-box",
-        margin: isMobile ? "0" : "0 auto",
-        width: "100%",
-      }}
-    >
+    <>
       <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "flex-start", alignItems: "flex-start" }}>
         <BackToCollectionsButton isOwner={isOwner} />
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
@@ -596,7 +631,7 @@ export default function CollectionDetails() {
                 ? new Date(collectionDetails.created_at).toLocaleDateString(formatLocale())
                 : t("details.unknownDate"),
             })}
-            {collectionDetails.owner && t("item.byOwner", { name: collectionDetails.owner.username })}
+            {collectionDetails.owner && t("item.byOwner", { name: shortUsername(collectionDetails.owner.username) })}
           </Typography>
         </Box>
 
@@ -662,41 +697,38 @@ export default function CollectionDetails() {
               justifyContent: "flex-end",
             }}
           >
-            {((tabValue === TAB.ALBUMS &&
-            recordCards.length > 0) ||
-            (tabValue === TAB.ARTISTS &&
-              artistsData?.items &&
-              artistsData.items.length > 0) ||
-            tabValue === TAB.WISHLIST) && (
-              <FormControl sx={{ width: isMobile ? 320 : 150 }}>
-                <InputLabel sx={{ color: "text.secondary" }}>
-                  {t("details.sortOrder")}
-                </InputLabel>
-                <Select
-                  value={sortOrder}
-                  label={t("details.sortOrder")}
-                  onChange={handleSortOrderChange}
-                  sx={{
-                    color: "text.primary",
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "rgba(255, 255, 255, 0.3)",
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "rgba(255, 255, 255, 0.5)",
-                    },
-                    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                      borderColor: "primary.main",
-                    },
-                    "& .MuiSvgIcon-root": {
-                      color: "text.secondary",
-                    },
-                  }}
-                >
-                  <MenuItem value="newest">{t("details.newest")}</MenuItem>
-                  <MenuItem value="oldest">{t("details.oldest")}</MenuItem>
-                </Select>
-              </FormControl>
-          )}
+            {showsListOptions && (
+              <Box sx={{ display: "flex", gap: 2, width: isMobile ? 320 : "auto" }}>
+                <FormControl sx={isMobile ? { flexGrow: 1, minWidth: 0 } : { width: 190 }}>
+                  <InputLabel id="collection-sort-label" sx={{ color: "text.secondary" }}>
+                    {t("details.sortOrder")}
+                  </InputLabel>
+                  <Select
+                    id="collection-sort"
+                    labelId="collection-sort-label"
+                    value={tabValue === TAB.ARTISTS ? artistsSort : sortOrder}
+                    label={t("details.sortOrder")}
+                    onChange={handleSortOrderChange}
+                    sx={listSelectSx}
+                  >
+                    <MenuItem value="newest">{t("details.newest")}</MenuItem>
+                    <MenuItem value="oldest">{t("details.oldest")}</MenuItem>
+                    <MenuItem value="artist">
+                      {t(tabValue === TAB.ARTISTS ? "details.sortByName" : "details.sortByArtist")}
+                    </MenuItem>
+                    {tabValue !== TAB.ARTISTS && <MenuItem value="title">{t("details.sortByAlbum")}</MenuItem>}
+                  </Select>
+                </FormControl>
+                {isPaginated && (
+                  <PageSizeSelect
+                    sizes={RECORDS_PAGE_SIZES}
+                    value={pageSize}
+                    columns={layout.columns}
+                    onChange={setPageSize}
+                  />
+                )}
+              </Box>
+            )}
           </Box>
         </Box>
       </Box>
@@ -724,6 +756,7 @@ export default function CollectionDetails() {
                 </Typography>
                 <CollectionItemGrid
                   items={searchRecordCards}
+                  layout={layout}
                   itemType="album"
                   onPlay={(item) => handlePlayClick(item as RecordCard, "album")}
                   onDelete={isOwner ? deleteFromCard : undefined}
@@ -743,6 +776,7 @@ export default function CollectionDetails() {
           ) : (
             <CollectionItemGrid
               items={recordCards}
+              layout={layout}
               itemType="album"
               onPlay={(item) => handlePlayClick(item as RecordCard, "album")}
               onDelete={isOwner ? deleteFromCard : undefined}
@@ -771,6 +805,7 @@ export default function CollectionDetails() {
                 </Typography>
                 <CollectionItemGrid
                   items={searchResults.artists}
+                  layout={layout}
                   itemType="artist"
                   onPlay={(item) => handlePlayClick(item as CollectionArtistResponse, "artist")}
                   onDelete={isOwner ? (item) => handleDeleteArtist(item as CollectionArtistResponse) : undefined}
@@ -789,6 +824,7 @@ export default function CollectionDetails() {
           ) : (
             <CollectionItemGrid
               items={artistsData?.items ?? []}
+              layout={layout}
               itemType="artist"
               onPlay={(item) => handlePlayClick(item as CollectionArtistResponse, "artist")}
               onDelete={isOwner ? (item) => handleDeleteArtist(item as CollectionArtistResponse) : undefined}
@@ -807,6 +843,7 @@ export default function CollectionDetails() {
             searchTerm={searchTerm}
             debouncedSearchTerm={debouncedSearchTerm}
             items={wishlistItemsAsResponse}
+            layout={layout}
             total={wishlistTotal}
             totalPages={wishlistTotalPages}
             page={wishlistPage}
@@ -890,6 +927,6 @@ export default function CollectionDetails() {
         onConfirm={confirmDeleteWishlistItem}
         onClose={closeDeleteModals}
       />
-    </Box>
+    </>
   );
 }

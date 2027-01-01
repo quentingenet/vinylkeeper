@@ -13,6 +13,10 @@ export const truncateText = (text: string, maxLength: number) => {
   return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
 };
 
+/** A member's name among other texts: a long one is cut. Whole where the exact name matters (blocking, admin). */
+const USERNAME_MAX_LENGTH = 10;
+export const shortUsername = (username: string) => truncateText(username, USERNAME_MAX_LENGTH);
+
 // Vinyl states enum to match backend VinylStateEnum
 export enum VinylStateEnum {
   MINT = "mint",

@@ -1,4 +1,5 @@
 {
+  "perPage": "Per pagina",
   "counts": {
     "albums_one": "{{count}} album",
     "albums_other": "{{count}} album",
@@ -179,6 +180,9 @@
     "sortOrder": "Ordine",
     "newest": "Prima i più recenti",
     "oldest": "Prima i più vecchi",
+    "sortByArtist": "Artista (A-Z)",
+    "sortByAlbum": "Album (A-Z)",
+    "sortByName": "Nome (A-Z)",
     "noAlbumMatch": "Nessun album corrisponde a «{{term}}».",
     "noArtistMatch": "Nessun artista corrisponde a «{{term}}».",
     "albumResults_one": "Risultati per «{{term}}» ({{count}} album)",

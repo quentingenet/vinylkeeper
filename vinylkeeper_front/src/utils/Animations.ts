@@ -5,3 +5,9 @@ export const growItem = keyframes`
     50% { transform: scale(1.1); }
     100% { transform: scale(1); }
   `;
+
+export const zoomPulse = keyframes`
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+`;

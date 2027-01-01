@@ -1,9 +1,11 @@
 import { Box, Tabs, Tab } from "@mui/material";
 import { useSearchParams } from "react-router-dom";
 import { useDocumentTitle } from "@hooks/useDocumentTitle";
+import { useGridLayout } from "@hooks/useGridLayout";
+import { deleteUrlPage } from "@hooks/useUrlPage";
 import MyCollectionsPanel from "@components/Collections/MyCollectionsPanel";
 import CommunityCollectionsPanel from "@components/Collections/CommunityCollectionsPanel";
-import { collectionGridDesktopWidth } from "@components/Collections/collectionGridLayout";
+import { COLLECTION_GRID_MAX_WIDTH, collectionsGridLayout } from "@components/Collections/collectionGridLayout";
 import { primaryTabsSx } from "@components/UI/tabsStyles";
 import {
   COLLECTIONS_TAB_PARAM,
@@ -27,6 +29,7 @@ const TAB_IDS: Record<CollectionsTab, { tab: string; panel: string }> = {
 export default function CollectionsPage() {
   const { t } = useTranslation("collections");
   const [searchParams, setSearchParams] = useSearchParams();
+  const { rulerRef, layout } = useGridLayout(collectionsGridLayout);
 
   const activeTab: CollectionsTab =
     searchParams.get(COLLECTIONS_TAB_PARAM) === COMMUNITY_TAB_VALUE
@@ -49,13 +52,14 @@ export default function CollectionsPage() {
       nextParams.delete(COLLECTIONS_TAB_PARAM);
     }
     // The page and sort belong to the tab left
-    nextParams.delete(COLLECTIONS_PAGE_PARAM);
+    deleteUrlPage(nextParams, COLLECTIONS_PAGE_PARAM);
     nextParams.delete(COMMUNITY_SORT_PARAM);
     setSearchParams(nextParams);
   };
 
   return (
-    <Box sx={{ width: "100%", maxWidth: collectionGridDesktopWidth, mx: "auto" }}>
+    <Box sx={{ width: "100%", maxWidth: COLLECTION_GRID_MAX_WIDTH, mx: "auto" }}>
+      <div ref={rulerRef} aria-hidden />
       <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 4 }}>
         <Tabs
           value={activeTab}
@@ -93,11 +97,13 @@ export default function CollectionsPage() {
         aria-labelledby={TAB_IDS[activeTab].tab}
         sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}
       >
-        {activeTab === "community" ? (
-          <CommunityCollectionsPanel />
-        ) : (
-          <MyCollectionsPanel />
-        )}
+        {/* Measured before the first paint: the page size of the lists depends on the cards per row */}
+        {layout &&
+          (activeTab === "community" ? (
+            <CommunityCollectionsPanel columns={layout.columns} />
+          ) : (
+            <MyCollectionsPanel columns={layout.columns} />
+          ))}
       </Box>
     </Box>
   );

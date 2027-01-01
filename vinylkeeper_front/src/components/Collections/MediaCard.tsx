@@ -18,6 +18,7 @@ import styles from "../../styles/pages/Collection.module.scss";
 import { colors } from "@styles/colors";
 import { useTranslation } from "react-i18next";
 import { useCompactCards } from "@components/Collections/compactCards";
+import { MEDIA_CARD_WIDTH } from "@components/Collections/collectionGridLayout";
 
 interface MediaCardItem {
   title?: string;
@@ -91,7 +92,7 @@ export default function MediaCard({
       onClick={onPlay}
       className={styles.resultCard}
       sx={{
-        width: compact ? "100%" : 250,
+        width: compact ? "100%" : MEDIA_CARD_WIDTH,
         height: compact ? "100%" : 350,
         borderRadius: "8px",
         cursor: "pointer",
@@ -175,6 +176,7 @@ export default function MediaCard({
         <CardMedia
           key={item.image_url}
           component="img"
+          loading="lazy"
           onLoad={revealImage}
           sx={{ ...fadeInImageStyle, ...coverSx, objectFit: "contain" }}
           image={

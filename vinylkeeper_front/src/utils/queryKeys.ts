@@ -1,3 +1,4 @@
+import type { SortOrder } from "@models/Collection";
 import type { SpinningNowFilters, SpinningNowShuffle, SpinningNowSource } from "@models/ISpinningNow";
 
 export const queryKeys = {
@@ -10,14 +11,17 @@ export const queryKeys = {
     sharedItems: (token: string, kind: string, page: number) => ["sharedCollection", token, kind, page] as const,
     public: {
       all: () => ["publicCollections"] as const,
-      list: (page: number, sortBy: string) => ["publicCollections", page, sortBy] as const,
+      list: (page: number, itemsPerPage: number, sortBy: string) =>
+        ["publicCollections", page, itemsPerPage, sortBy] as const,
     },
     albums: (id: number) => ["collectionAlbums", id] as const,
     // Under the albums prefix: whatever refreshes the albums of a collection refreshes its works too
     records: (id: number) => ["collectionAlbums", id, "records"] as const,
-    recordsPage: (id: number, page: number, sort: string) => ["collectionAlbums", id, "records", page, sort] as const,
+    recordsPage: (id: number, page: number, limit: number, sort: SortOrder) =>
+      ["collectionAlbums", id, "records", page, limit, sort] as const,
     artists: (id: number) => ["collectionArtists", id] as const,
-    artistsPage: (id: number, page: number, sort: string) => ["collectionArtists", id, page, sort] as const,
+    artistsPage: (id: number, page: number, limit: number, sort: SortOrder) =>
+      ["collectionArtists", id, page, limit, sort] as const,
     search: (id: number) => ["collectionSearch", id] as const,
     searchQuery: (id: number, term: string, searchType: string) => ["collectionSearch", id, term, searchType] as const,
   },

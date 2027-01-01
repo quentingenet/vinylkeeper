@@ -5,9 +5,12 @@ import { buildProxyImageUrl } from "@utils/ImageProxyHelper";
 import { fadeInImageStyle, revealImage } from "@utils/ImageFadeIn";
 import { colors } from "@styles/colors";
 import { useTranslation } from "react-i18next";
+import { useCompactCards } from "@components/Collections/compactCards";
 
 export const MOSAIC_COVERS_COUNT = 6;
 const MOSAIC_HEIGHT = 220;
+// Two cards per row on a phone
+const COMPACT_MOSAIC_HEIGHT = 120;
 // Cells are ~107×110px; request 2x for sharp covers on high-density screens
 const COVER_PROXY_SIZE = 220;
 
@@ -19,6 +22,7 @@ interface CoverMosaicProps {
 export default function CoverMosaic({ images }: CoverMosaicProps) {
   const [hasBrokenCover, setHasBrokenCover] = useState(false);
   const { t } = useTranslation("collections");
+  const height = useCompactCards() ? COMPACT_MOSAIC_HEIGHT : MOSAIC_HEIGHT;
 
   const covers = images
     .map((src) => buildProxyImageUrl(src, COVER_PROXY_SIZE, COVER_PROXY_SIZE, 80, true))
@@ -35,7 +39,7 @@ export default function CoverMosaic({ images }: CoverMosaicProps) {
         sx={{
           display: "block",
           width: "100%",
-          height: MOSAIC_HEIGHT,
+          height,
           objectFit: "cover",
           borderTopLeftRadius: 4,
           borderTopRightRadius: 4,
@@ -54,7 +58,7 @@ export default function CoverMosaic({ images }: CoverMosaicProps) {
         gridTemplateColumns: "repeat(3, 1fr)",
         gridTemplateRows: "repeat(2, 1fr)",
         width: "100%",
-        height: MOSAIC_HEIGHT,
+        height,
         overflow: "hidden",
         borderTopLeftRadius: 4,
         borderTopRightRadius: 4,

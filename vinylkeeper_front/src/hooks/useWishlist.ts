@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { externalReferenceApiService } from "@services/ExternalReferenceService";
 import { queryKeys } from "@utils/queryKeys";
 import type { PaginatedWishlistResponse } from "@models/IExternalReference";
+import type { SortOrder } from "@models/Collection";
 import { type ApiError } from "@utils/apiError";
 import { useUserContext } from "@contexts/UserContext";
 
@@ -20,7 +21,7 @@ export const useWishlist = (
   itemsPerPage: number = 8,
   enabled: boolean = true,
   userUuid?: string,
-  sortOrder: string = "newest",
+  sortOrder: SortOrder = "newest",
   search?: string
 ): UseWishlistReturn => {
   const queryClient = useQueryClient();

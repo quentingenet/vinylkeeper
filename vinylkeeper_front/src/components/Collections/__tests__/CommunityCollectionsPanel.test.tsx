@@ -45,7 +45,7 @@ describe("CommunityCollectionsPanel", () => {
   it("fades out the cards of a member just blocked, then lists the community without them", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(
-      queryKeys.collections.public.list(1, "likes_count"),
+      queryKeys.collections.public.list(1, 6, "likes_count"),
       page([card(1, "Bob's crates", "bob"), card(2, "Alice's shelf", "alice")])
     );
     api.getPublicCollections.mockResolvedValue(page([card(2, "Alice's shelf", "alice")]));
@@ -53,7 +53,7 @@ describe("CommunityCollectionsPanel", () => {
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[{ pathname: "/collections", search: "?tab=community", state: { blockedOwnerUuid: "bob" } }]}>
-          <CommunityCollectionsPanel />
+          <CommunityCollectionsPanel columns={3} />
           <LocationState />
         </MemoryRouter>
       </QueryClientProvider>
@@ -82,7 +82,7 @@ describe("CommunityCollectionsPanel", () => {
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={["/collections?tab=community&page=3"]}>
-          <CommunityCollectionsPanel />
+          <CommunityCollectionsPanel columns={3} />
           <LocationSearch />
         </MemoryRouter>
       </QueryClientProvider>

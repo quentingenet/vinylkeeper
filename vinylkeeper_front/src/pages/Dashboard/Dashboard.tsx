@@ -15,7 +15,7 @@ import { queryKeys } from "@utils/queryKeys";
 import { dashboardApiService } from "@services/DashboardApiService";
 import { IDashboardStats, LatestAddition } from "@models/IDashboardStats";
 import useDetectMobile from "@hooks/useDetectMobile";
-import { truncateText } from "@utils/GlobalUtils";
+import { shortUsername, truncateText } from "@utils/GlobalUtils";
 import { buildProxyImageUrl } from "@utils/ImageProxyHelper";
 import { fadeInImageStyle, revealImage } from "@utils/ImageFadeIn";
 import LoadingCenter from "@components/UI/LoadingCenter";
@@ -105,7 +105,7 @@ const LatestAdditionCard = ({
               <Typography variant="body2" sx={{ color: "text.secondary" }}>
                 {t("latest.addedBy")}{" "}
                 <span style={{ color: color, fontWeight: "bold" }}>
-                  {data.username}
+                  {shortUsername(data.username)}
                 </span>
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary" }}>
