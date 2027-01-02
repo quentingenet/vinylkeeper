@@ -9,8 +9,7 @@
     "pending": "Ausstehend",
     "approved": "Genehmigt",
     "rejected": "Abgelehnt",
-    "removed": "Entfernt",
-    "total": "Gesamt"
+    "removed": "Entfernt"
   },
   "edit": {
     "title": "Spot bearbeiten",
@@ -75,11 +74,8 @@
   "page": {
     "deniedTitle": "Administratorzugriff erforderlich",
     "deniedText": "Du brauchst Administratorrechte, um diese Seite zu öffnen.",
-    "title": "Administration",
     "loadError": "Fehler beim Laden der Moderationsanfragen",
-    "pending": "Ausstehende Anfragen ({{count}})",
-    "noPending": "Keine ausstehenden Anfragen",
-    "all": "Alle Anfragen ({{count}})"
+    "noPending": "Keine ausstehenden Anfragen"
   },
   "columns": {
     "spot": "Spot",
@@ -157,5 +153,81 @@
       "blocked": "Blockiertes Mitglied",
       "date": "Datum"
     }
+  },
+  "members": {
+    "title": "Mitglieder ({{total}})",
+    "description": "Ein deaktiviertes Mitglied kann sich nicht mehr anmelden, und seine Sammlungen, Wunschliste und Neuzugänge sind für alle verborgen. Nichts wird gelöscht: Du kannst das Konto wieder aktivieren. Das Löschen ist endgültig.",
+    "search": "Benutzernamen suchen",
+    "loading": "Mitglieder werden geladen",
+    "loadError": "Die Mitglieder konnten nicht geladen werden.",
+    "empty": "Kein Mitglied gefunden.",
+    "never": "Nie",
+    "active": "Aktiv",
+    "disabled": "Deaktiviert",
+    "admin": "Admin",
+    "columns": {
+      "username": "Benutzername",
+      "collections": "Sammlungen (öffentlich)",
+      "createdAt": "Registriert",
+      "lastSeen": "Letzter Besuch",
+      "status": "Status",
+      "actions": "Aktionen"
+    },
+    "disable": "{{name}} deaktivieren",
+    "enable": "{{name}} wieder aktivieren",
+    "delete": "{{name}} löschen",
+    "disableDone": "Das Konto von {{name}} ist deaktiviert.",
+    "enableDone": "Das Konto von {{name}} ist wieder aktiv.",
+    "deleteDone": "Das Konto von {{name}} ist gelöscht.",
+    "failed": "Die Aktion ist fehlgeschlagen. Versuche es erneut.",
+    "disableTitle": "Das Konto von {{name}} deaktivieren?",
+    "disableText": "Das Mitglied wird abgemeldet, und niemand sieht mehr seine Sammlungen, Wunschliste und Neuzugänge. Bei der nächsten Anmeldung steht dort, dass das Konto deaktiviert ist und dass man dich kontaktieren kann.",
+    "disableConfirm": "Deaktivieren",
+    "deleteTitle": "Das Konto von {{name}} löschen?",
+    "deleteText": "Das Konto, seine Sammlungen, Wunschliste, Likes und Discogs-Verbindung werden endgültig gelöscht. Mit derselben E-Mail und demselben Namen kann man sich danach neu registrieren: Um jemanden fernzuhalten, deaktiviere das Konto."
+  },
+  "tabs": {
+    "label": "Bereiche der Verwaltung",
+    "spots": "Spots",
+    "reports": "Meldungen",
+    "members": "Mitglieder",
+    "discogs": "Discogs",
+    "top": "Top-Mitglieder"
+  },
+  "stats": {
+    "total": "Gesamt",
+    "pending": "Ausstehend",
+    "approved": "Genehmigt oder gelöst",
+    "rejected": "Abgelehnt oder verworfen",
+    "description": "Vorgeschlagene Spots, Meldungen zu Spots und Meldungen zu Sammlungen zusammen."
+  },
+  "requests": {
+    "pending": "Ausstehend ({{count}})",
+    "all": "Alle ({{count}})",
+    "shown": "Angezeigte Anfragen",
+    "none": "Noch keine Anfrage"
+  },
+  "reportKinds": {
+    "places": "Spots ({{count}})",
+    "collections": "Sammlungen ({{count}})",
+    "shown": "Art der Meldung"
+  },
+  "memberViews": {
+    "accounts": "Konten",
+    "blocks": "Blockierungen",
+    "shown": "Angezeigte Mitgliederdaten"
+  },
+  "top": {
+    "description": "Die aktivsten Mitglieder, ohne Admins.",
+    "logins": "Anmeldungen",
+    "albums": "Hinzugefügte Alben",
+    "artists": "Hinzugefügte Künstler",
+    "spots": "Vorgeschlagene Spots",
+    "total": "Gesamt: {{total}}",
+    "empty": "Noch niemand.",
+    "loading": "Top-Mitglieder werden geladen",
+    "loadError": "Die Top-Mitglieder konnten nicht geladen werden.",
+    "place": "Platz {{rank}}: {{name}}, {{score}}",
+    "loginsHint": "Anmeldungen über das Formular: Ein Besuch mit noch offener Sitzung zählt nicht."
   }
 }

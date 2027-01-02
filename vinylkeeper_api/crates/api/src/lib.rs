@@ -437,6 +437,20 @@ pub fn app(settings: &Settings, adapters: Adapters) -> Router {
             "/api/vk-admin/user-blocks",
             get(routes::blocks::latest_blocks),
         )
+        .route("/api/vk-admin/members", get(routes::members::members))
+        .route("/api/vk-admin/top-members", get(routes::members::top))
+        .route(
+            "/api/vk-admin/members/{user_uuid}",
+            delete(routes::members::delete),
+        )
+        .route(
+            "/api/vk-admin/members/{user_uuid}/disable",
+            post(routes::members::disable),
+        )
+        .route(
+            "/api/vk-admin/members/{user_uuid}/enable",
+            post(routes::members::enable),
+        )
         .into_parts();
 
     let fallback_paths = paths.clone();

@@ -5,12 +5,13 @@ use time::OffsetDateTime;
 use vinylkeeper_application::blocks::{BlockRepository, BlockedMember, MemberBlock};
 use vinylkeeper_application::error::AppError;
 
-/// True when neither member blocked the other. A macro, so that queries stay literals: give the
-/// SQL of the viewer and of the other member, such as `not_blocked!("$1", "c.owner_id")`.
-macro_rules! not_blocked {
+/// True when the other member shows to the viewer: neither blocked the other, and the account of
+/// the other is not disabled. A macro, so that queries stay literals: give the
+/// SQL of the viewer and of the other member, such as `visible_member!("$1", "c.owner_id")`.
+macro_rules! visible_member {
     ($viewer:literal, $other:literal) => {
         concat!(
-            "NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE (ub.blocker_id = ",
+            "(NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE (ub.blocker_id = ",
             $viewer,
             " AND ub.blocked_id = ",
             $other,
@@ -18,11 +19,13 @@ macro_rules! not_blocked {
             $other,
             " AND ub.blocked_id = ",
             $viewer,
-            ")) "
+            ")) AND EXISTS (SELECT 1 FROM users vm WHERE vm.id = ",
+            $other,
+            " AND vm.is_active)) "
         )
     };
 }
-pub(crate) use not_blocked;
+pub(crate) use visible_member;
 
 #[derive(Clone)]
 pub struct PgBlockRepository {

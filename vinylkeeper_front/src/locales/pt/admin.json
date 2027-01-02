@@ -9,8 +9,7 @@
     "pending": "Pendente",
     "approved": "Aprovado",
     "rejected": "Recusado",
-    "removed": "Retirado",
-    "total": "Total"
+    "removed": "Retirado"
   },
   "edit": {
     "title": "Editar o local",
@@ -75,11 +74,8 @@
   "page": {
     "deniedTitle": "Acesso de administrador necessário",
     "deniedText": "Precisas de permissões de administrador para aceder a esta página.",
-    "title": "Administração",
     "loadError": "Erro ao carregar os pedidos de moderação",
-    "pending": "Pedidos pendentes ({{count}})",
-    "noPending": "Nenhum pedido pendente",
-    "all": "Todos os pedidos ({{count}})"
+    "noPending": "Nenhum pedido pendente"
   },
   "columns": {
     "spot": "Local",
@@ -157,5 +153,81 @@
       "blocked": "Membro bloqueado",
       "date": "Data"
     }
+  },
+  "members": {
+    "title": "Membros ({{total}})",
+    "description": "Um membro desativado já não consegue iniciar sessão, e as suas coleções, lista de desejos e novidades ficam ocultas para todos. Nada é apagado: podes reativar a conta. A eliminação é definitiva.",
+    "search": "Procurar um nome de utilizador",
+    "loading": "A carregar os membros",
+    "loadError": "Não foi possível carregar os membros.",
+    "empty": "Nenhum membro encontrado.",
+    "never": "Nunca",
+    "active": "Ativo",
+    "disabled": "Desativado",
+    "admin": "Admin",
+    "columns": {
+      "username": "Nome de utilizador",
+      "collections": "Coleções (públicas)",
+      "createdAt": "Registo",
+      "lastSeen": "Última visita",
+      "status": "Estado",
+      "actions": "Ações"
+    },
+    "disable": "Desativar {{name}}",
+    "enable": "Reativar {{name}}",
+    "delete": "Eliminar {{name}}",
+    "disableDone": "A conta de {{name}} está desativada.",
+    "enableDone": "A conta de {{name}} está reativada.",
+    "deleteDone": "A conta de {{name}} foi eliminada.",
+    "failed": "A ação falhou. Tenta novamente.",
+    "disableTitle": "Desativar a conta de {{name}}?",
+    "disableText": "A sessão é terminada e ninguém vê mais as suas coleções, lista de desejos e novidades. No próximo início de sessão, uma mensagem indica que a conta está desativada e que é possível contactar-te.",
+    "disableConfirm": "Desativar",
+    "deleteTitle": "Eliminar a conta de {{name}}?",
+    "deleteText": "A conta, as suas coleções, lista de desejos, gostos e ligação ao Discogs são eliminados definitivamente. O mesmo e-mail e o mesmo nome poderão registar-se de novo: para afastar alguém, desativa antes a conta."
+  },
+  "tabs": {
+    "label": "Secções da administração",
+    "spots": "Locais",
+    "reports": "Denúncias",
+    "members": "Membros",
+    "discogs": "Discogs",
+    "top": "Top membros"
+  },
+  "stats": {
+    "total": "Total",
+    "pending": "Pendentes",
+    "approved": "Aprovados ou resolvidos",
+    "rejected": "Recusados ou rejeitados",
+    "description": "Locais propostos, reportes de locais e denúncias de coleções em conjunto."
+  },
+  "requests": {
+    "pending": "Pendentes ({{count}})",
+    "all": "Todos ({{count}})",
+    "shown": "Pedidos mostrados",
+    "none": "Ainda não há pedidos"
+  },
+  "reportKinds": {
+    "places": "Locais ({{count}})",
+    "collections": "Coleções ({{count}})",
+    "shown": "Tipo de denúncia"
+  },
+  "memberViews": {
+    "accounts": "Contas",
+    "blocks": "Bloqueios",
+    "shown": "Dados de membros mostrados"
+  },
+  "top": {
+    "description": "Os membros mais ativos, sem os administradores.",
+    "logins": "Inícios de sessão",
+    "albums": "Álbuns adicionados",
+    "artists": "Artistas adicionados",
+    "spots": "Locais propostos",
+    "total": "Total: {{total}}",
+    "empty": "Ainda ninguém.",
+    "loading": "A carregar o top de membros",
+    "loadError": "Não foi possível carregar o top de membros.",
+    "place": "Lugar {{rank}}: {{name}}, {{score}}",
+    "loginsHint": "Inícios de sessão pelo formulário: uma visita com a sessão ainda aberta não conta."
   }
 }

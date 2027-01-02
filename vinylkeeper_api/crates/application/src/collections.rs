@@ -120,7 +120,7 @@ pub struct SearchResults {
 pub struct Visibility {
     pub is_public: bool,
     pub owner_id: i32,
-    /// The viewer or the owner blocked the other
+    /// The viewer or the owner blocked the other, or the account of the owner is disabled
     pub blocked: bool,
 }
 

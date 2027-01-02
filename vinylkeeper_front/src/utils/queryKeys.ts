@@ -43,6 +43,9 @@ export const queryKeys = {
     allPlaceReports: () => ["place-reports"] as const,
     collectionReports: (status: string, page: number) => ["collection-reports", status, page] as const,
     allCollectionReports: () => ["collection-reports"] as const,
+    members: (search: string, page: number, limit: number) => ["admin-members", search, page, limit] as const,
+    allMembers: () => ["admin-members"] as const,
+    topMembers: () => ["admin-members", "top"] as const,
     userBlocks: () => ["user-blocks"] as const,
   },
   dashboard: {

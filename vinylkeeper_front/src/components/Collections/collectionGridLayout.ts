@@ -45,3 +45,25 @@ export function collectionsGridLayout(width: number, isMobile: boolean): GridLay
     : columnsIn(width, COLLECTION_CARD_MIN_WIDTH, COLLECTION_GRID_COLUMN_GAP, GRID_MAX_COLUMNS);
   return { columns, gap: COLLECTION_GRID_COLUMN_GAP };
 }
+
+/** A member with no more collections than this sees them as large cards */
+const LARGE_CARDS_MAX_COLLECTIONS = 2;
+const LARGE_COLLECTION_CARD_MAX_WIDTH = 520;
+
+/**
+ * The large cards of My collections: side by side, one above the other on a phone. Null with more
+ * collections. `onPage` is all of them only when there is a single page.
+ */
+export function largeCollectionsLayout(
+  isMobile: boolean,
+  columns: number,
+  onPage: number,
+  totalPages: number
+): { columns: number; maxWidth: number } | null {
+  if (totalPages > 1 || onPage > LARGE_CARDS_MAX_COLLECTIONS) return null;
+  const perRow = isMobile ? 1 : Math.max(1, Math.min(columns, onPage));
+  return {
+    columns: perRow,
+    maxWidth: perRow * LARGE_COLLECTION_CARD_MAX_WIDTH + (perRow - 1) * COLLECTION_GRID_COLUMN_GAP,
+  };
+}

@@ -3,7 +3,7 @@
 use time::OffsetDateTime;
 
 /// The role an administrator has in the roles table (RoleEnum.ADMIN)
-const ADMIN_ROLE: &str = "admin";
+pub const ADMIN_ROLE: &str = "admin";
 
 /// Currency the collection value is shown in. Prices are stored in EUR and converted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -27,6 +27,7 @@ export default function CollectionReportsPanel() {
 
   const done = (message: string) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.moderation.allCollectionReports() });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.moderation.stats() });
     succeeded(message);
   };
   const makePrivate = useMutation({

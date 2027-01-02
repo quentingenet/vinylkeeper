@@ -13,12 +13,14 @@ use uuid::Uuid;
 use vinylkeeper_application::collection_reports::{CollectionReportService, NewCollectionReport};
 use vinylkeeper_application::error::AppError;
 use vinylkeeper_application::mail::{Mail, Mailer};
+use vinylkeeper_application::moderation::ModerationRepository;
 use vinylkeeper_application::signup::{NewMember, SignupRepository};
 use vinylkeeper_domain::reports::CollectionReason;
 use vinylkeeper_domain::user::Member;
 use vinylkeeper_infrastructure::collection_reports::PgCollectionReportRepository;
 use vinylkeeper_infrastructure::db::{DbSettings, pool};
 use vinylkeeper_infrastructure::members::PgMemberRepository;
+use vinylkeeper_infrastructure::moderation::PgModerationRepository;
 
 const OWNER: &str = "creports.owner";
 const MEMBER: &str = "creports.member";
@@ -156,6 +158,9 @@ async fn a_reported_collection_made_private_leaves_the_community() {
     let hidden = service.report(&member, private, &spam).await;
     assert!(matches!(hidden, Err(AppError::ResourceNotFound { .. })));
 
+    let moderation = PgModerationRepository::new(pool.clone());
+    let before = moderation.report_stats().await.unwrap().collections;
+
     // Made private from one report: both are resolved by the admin
     let page = service.reports().page(None, 1, 50).await.unwrap();
     let report_id = page
@@ -170,6 +175,11 @@ async fn a_reported_collection_made_private_leaves_the_community() {
     assert!(!is_public && updated_at > seeded);
     let resolved = ("resolved".to_owned(), Some(admin.id));
     assert_eq!(reports(&pool, public).await, [resolved.clone(), resolved]);
+    // The admin panel counts them as closed
+    let after = moderation.report_stats().await.unwrap().collections;
+    assert_eq!(after.total, before.total);
+    assert_eq!(after.open, before.open - 2);
+    assert_eq!(after.resolved, before.resolved + 2);
     let again = service.make_private(report_id, admin.id).await;
     assert!(matches!(again, Err(AppError::InvalidState(_))));
 

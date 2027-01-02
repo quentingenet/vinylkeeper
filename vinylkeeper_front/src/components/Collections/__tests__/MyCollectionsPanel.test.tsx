@@ -10,7 +10,8 @@ vi.setConfig({ testTimeout: 20_000 });
 
 const api = vi.hoisted(() => ({ getCollections: vi.fn(), deleteCollection: vi.fn() }));
 vi.mock("@services/CollectionApiService", () => ({ collectionApiService: api }));
-vi.mock("@hooks/useDetectMobile", () => ({ default: () => ({ isMobile: false }) }));
+const screenSize = vi.hoisted(() => ({ isMobile: false }));
+vi.mock("@hooks/useDetectMobile", () => ({ default: () => screenSize }));
 vi.mock("@hooks/useDiscogsImport", () => ({
   useDiscogsImport: () => ({ latestImport: null, startImport: { mutate: vi.fn(), isPending: false, error: null } }),
 }));
@@ -60,6 +61,7 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 400)
 
 beforeEach(() => {
   localStorage.clear();
+  screenSize.isMobile = false;
   names = Array.from({ length: 30 }, (_, index) => index + 1);
   api.getCollections.mockImplementation((page: number, limit: number) => Promise.resolve(list(page, limit)));
 });
@@ -120,5 +122,30 @@ describe("MyCollectionsPanel", () => {
 
     await waitFor(() => expect(screen.getByText("Shelf 1")).toBeInTheDocument(), { timeout: 3000 });
     expect(screen.getByTestId("search")).toHaveTextContent(/^$/);
+  });
+
+  it.each([
+    ["a phone", true, 1, { aspectRatio: "3 / 2" }],
+    ["a phone", true, 2, { aspectRatio: "3 / 2" }],
+    ["a phone", true, 3, { height: "120px" }],
+    ["a computer", false, 1, { aspectRatio: "3 / 2" }],
+    ["a computer", false, 2, { aspectRatio: "3 / 2" }],
+    ["a computer", false, 3, { height: "220px" }],
+  ])("sizes the cards of %s (mobile: %s) for %i collections", async (_screen, isMobile, count, cover) => {
+    screenSize.isMobile = isMobile;
+    names = names.slice(0, count);
+    renderAt("/collections", 2);
+    await screen.findByText("Shelf 1");
+
+    expect(screen.getAllByTestId("cover-mosaic-fallback")[0]).toHaveStyle(cover);
+  });
+
+  it("keeps the compact card on the last page of a longer list", async () => {
+    screenSize.isMobile = true;
+    names = names.slice(0, 7);
+    renderAt("/collections?page=2&page_size=6", 2);
+    await screen.findByText("Shelf 7");
+
+    expect(screen.getByTestId("cover-mosaic-fallback")).toHaveStyle({ height: "120px" });
   });
 });

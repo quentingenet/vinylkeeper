@@ -10,7 +10,7 @@ use vinylkeeper_application::dashboard::{
 use vinylkeeper_application::error::AppError;
 use vinylkeeper_domain::spinning::LabelCount;
 
-use crate::blocks::not_blocked;
+use crate::blocks::visible_member;
 use crate::works::work_key;
 
 /// Every pressing the member keeps, once however many collections hold it
@@ -242,7 +242,8 @@ impl DashboardRepository for PgDashboardRepository {
             "(SELECT count(DISTINCT artist_id) FROM collection_artist), ",
             "(SELECT count(*) FROM places WHERE is_valid), ",
             "(SELECT count(*) FROM places WHERE is_valid AND is_moderated), ",
-            "(SELECT count(*) FROM collections c WHERE c.is_public AND (",
+            "(SELECT count(*) FROM collections c JOIN users u ON u.id = c.owner_id ",
+            "WHERE c.is_public AND u.is_active AND (",
             "EXISTS (SELECT 1 FROM collection_album ca WHERE ca.collection_id = c.id) ",
             "OR EXISTS (SELECT 1 FROM collection_artist cr WHERE cr.collection_id = c.id)))",
         ))
@@ -265,7 +266,7 @@ impl DashboardRepository for PgDashboardRepository {
             "JOIN collection_album ca ON ca.album_id = a.id ",
             "JOIN collections c ON c.id = ca.collection_id JOIN users u ON u.id = c.owner_id ",
             "WHERE ca.updated_at IS NOT NULL AND ",
-            not_blocked!("$1", "c.owner_id"),
+            visible_member!("$1", "c.owner_id"),
             "ORDER BY ca.updated_at DESC LIMIT 1",
         ))
         .bind(viewer_id)
@@ -282,7 +283,7 @@ impl DashboardRepository for PgDashboardRepository {
             "JOIN collection_artist cr ON cr.artist_id = ar.id ",
             "JOIN collections c ON c.id = cr.collection_id JOIN users u ON u.id = c.owner_id ",
             "WHERE cr.updated_at IS NOT NULL AND ",
-            not_blocked!("$1", "c.owner_id"),
+            visible_member!("$1", "c.owner_id"),
             "ORDER BY cr.updated_at DESC LIMIT 1",
         ))
         .bind(viewer_id)
@@ -311,7 +312,7 @@ impl DashboardRepository for PgDashboardRepository {
             " NOT IN (",
             "SELECT coalesce(x.external_master_id, 'release:' || x.id::text) FROM albums x ",
             "WHERE x.id = $1)) AND ",
-            not_blocked!("$3", "c.owner_id"),
+            visible_member!("$3", "c.owner_id"),
             "ORDER BY ",
             work_key!(),
             ", ca.updated_at DESC) r ON r.album_id = a.id ",

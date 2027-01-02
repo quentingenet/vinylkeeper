@@ -13,13 +13,13 @@ use vinylkeeper_domain::spinning::{
     SpinningFilters, SpinningScope,
 };
 
-use crate::blocks::not_blocked;
+use crate::blocks::visible_member;
 use crate::works::work_key;
 
 /// One album per work of the source, the first pressing standing for the work. The community
 /// is every public collection, and the album wishes of the members whose wishlist is shown with
 /// them: those with a public collection, as WishlistRepository::shows_wishlist_to,
-/// and none of a member blocked either way.
+/// and none of a member blocked either way or disabled.
 macro_rules! source_albums {
     () => {
         concat!(
@@ -29,7 +29,7 @@ macro_rules! source_albums {
             "FROM (SELECT ca.album_id FROM collection_album ca ",
             "JOIN collections c ON c.id = ca.collection_id ",
             "WHERE CASE WHEN $3::bool THEN c.is_public IS TRUE AND ",
-            not_blocked!("$1", "c.owner_id"),
+            visible_member!("$1", "c.owner_id"),
             "ELSE c.owner_id = $1 AND (cardinality($2::int4[]) = 0 OR c.id = ANY($2)) END ",
             "UNION ALL SELECT wa.id FROM wishlist w ",
             "JOIN entity_types et ON et.id = w.entity_type_id AND et.name = 'album' ",
@@ -37,7 +37,7 @@ macro_rules! source_albums {
             "AND wa.external_source_id = w.external_source_id ",
             "WHERE $3 AND EXISTS (SELECT 1 FROM collections pc ",
             "WHERE pc.owner_id = w.user_id AND pc.is_public IS TRUE) AND ",
-            not_blocked!("$1", "w.user_id"),
+            visible_member!("$1", "w.user_id"),
             ") s ",
             "JOIN albums a ON a.id = s.album_id ",
             "WHERE NOT ($4::bool AND EXISTS (SELECT 1 FROM collection_album oca ",

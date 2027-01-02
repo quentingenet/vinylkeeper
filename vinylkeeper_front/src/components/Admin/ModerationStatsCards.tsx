@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Typography, CircularProgress } from "@mui/material";
+import { Box, CircularProgress, Paper, Typography } from "@mui/material";
 import { colors } from "@styles/colors";
 import type { ModerationStats } from "@services/AdminApiService";
 import { useTranslation } from "react-i18next";
@@ -9,56 +9,58 @@ interface Props {
 }
 
 const STAT_CARDS = [
-  { key: "total" as const, label: "admin:status.total", color: "primary.main" },
-  { key: "pending" as const, label: "admin:status.pending", color: colors.warning },
-  { key: "approved" as const, label: "admin:status.approved", color: colors.success },
-  { key: "rejected" as const, label: "admin:status.rejected", color: colors.error },
-];
+  { key: "total", color: "primary.main" },
+  { key: "pending", color: colors.warning },
+  { key: "approved", color: colors.success },
+  { key: "rejected", color: colors.error },
+] as const;
 
+/** Suggested spots, spot reports and collection reports added up */
+const addUp = (stats: ModerationStats | undefined) => {
+  const reports = [stats?.place_reports, stats?.collection_reports];
+  const sum = (own: number | undefined, key: "total" | "open" | "resolved" | "dismissed") =>
+    reports.reduce((total, counts) => total + (counts?.[key] ?? 0), own ?? 0);
+  return {
+    total: sum(stats?.total, "total"),
+    pending: sum(stats?.pending, "open"),
+    approved: sum(stats?.approved, "resolved"),
+    rejected: sum(stats?.rejected, "dismissed"),
+  };
+};
+
+/** All there is to moderate in one line of figures. */
 export default function ModerationStatsCards({ stats, isLoading }: Props) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("admin");
+  const totals = addUp(stats);
   return (
-    <Box sx={{ justifyContent: "center" }}>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
-          gap: { xs: 1, sm: 2 },
-          justifyContent: "center",
-          justifyItems: "center",
-          mb: 4,
-          mx: "auto",
-          maxWidth: "800px",
-        }}
-      >
-        {STAT_CARDS.map(({ key, label, color }) => (
-          <Card
-            key={label}
+    <Box sx={{ mb: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }, gap: 1 }}>
+        {STAT_CARDS.map(({ key, color }) => (
+          <Paper
+            key={key}
             sx={{
               bgcolor: colors.surface,
               color: colors.textLight,
-              width: { xs: "40%", sm: "100%" },
+              px: 1.5,
+              py: 1,
               display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
               alignItems: "center",
-              textAlign: "center",
+              justifyContent: "space-between",
+              gap: 1,
             }}
           >
-            <CardContent sx={{ textAlign: "center", width: "100%", p: { xs: 1, sm: 2 } }}>
-              <Typography
-                variant="h6"
-                sx={{ color, fontSize: { xs: "0.875rem", sm: "1.25rem" } }}
-              >
-                {t(label)}
-              </Typography>
-              <Typography variant="h4" sx={{ fontSize: { xs: "1.5rem", sm: "2.125rem" } }}>
-                {isLoading ? <CircularProgress size={24} /> : (stats?.[key] ?? 0)}
-              </Typography>
-            </CardContent>
-          </Card>
+            <Typography variant="body2" sx={{ color }}>
+              {t(`stats.${key}`)}
+            </Typography>
+            <Typography data-testid={`stat-${key}`} sx={{ fontSize: "1.25rem", fontWeight: "bold" }}>
+              {isLoading ? <CircularProgress size={18} /> : totals[key]}
+            </Typography>
+          </Paper>
         ))}
       </Box>
+      <Typography variant="caption" component="p" sx={{ color: "text.secondary", mt: 0.5 }}>
+        {t("stats.description")}
+      </Typography>
     </Box>
   );
 }

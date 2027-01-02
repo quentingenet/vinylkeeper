@@ -10,6 +10,19 @@ use vinylkeeper_domain::atlas::PlaceType;
 use vinylkeeper_domain::moderation::{
     Decision, ModeratedPlace, ModerationRequest, ModerationStats, ModerationStatus, Requester,
 };
+use vinylkeeper_domain::reports::{ReportCounts, ReportStats};
+
+/// The counts of a report table
+macro_rules! report_counts {
+    ($table:literal) => {
+        concat!(
+            "SELECT count(*), count(*) FILTER (WHERE status = 'open'), ",
+            "count(*) FILTER (WHERE status = 'resolved'), ",
+            "count(*) FILTER (WHERE status = 'dismissed') FROM ",
+            $table
+        )
+    };
+}
 
 #[derive(Clone)]
 pub struct PgModerationRepository {
@@ -107,6 +120,19 @@ async fn count(pool: &PgPool, sql: &'static str, status: &str) -> Result<i64, Ap
         .map_err(AppError::unexpected)
 }
 
+async fn count_reports(pool: &PgPool, sql: &'static str) -> Result<ReportCounts, AppError> {
+    let (total, open, resolved, dismissed) = sqlx::query_as(sql)
+        .fetch_one(pool)
+        .await
+        .map_err(AppError::unexpected)?;
+    Ok(ReportCounts {
+        total,
+        open,
+        resolved,
+        dismissed,
+    })
+}
+
 impl ModerationRepository for PgModerationRepository {
     async fn requests(
         &self,
@@ -150,6 +176,13 @@ impl ModerationRepository for PgModerationRepository {
             pending: count(&self.pool, BY_STATUS, "pending").await?,
             approved: count(&self.pool, APPROVED, "approved").await?,
             rejected: count(&self.pool, BY_STATUS, "rejected").await?,
+        })
+    }
+
+    async fn report_stats(&self) -> Result<ReportStats, AppError> {
+        Ok(ReportStats {
+            places: count_reports(&self.pool, report_counts!("place_reports")).await?,
+            collections: count_reports(&self.pool, report_counts!("collection_reports")).await?,
         })
     }
 

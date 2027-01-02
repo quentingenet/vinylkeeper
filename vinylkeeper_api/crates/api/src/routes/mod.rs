@@ -11,6 +11,7 @@ pub mod discogs_usage;
 pub mod exports;
 pub mod external_references;
 pub mod images;
+pub mod members;
 pub mod moderation;
 pub mod reports;
 pub mod request_proxy;

@@ -271,6 +271,8 @@ async fn admin_routes_refuse_other_members() {
         "/api/vk-admin/place-reports",
         "/api/vk-admin/collection-reports",
         "/api/vk-admin/discogs-usage",
+        "/api/vk-admin/members",
+        "/api/vk-admin/top-members",
     ] {
         for refused in [&plain, &superuser_only, &role_only] {
             let answer = app
@@ -502,4 +504,143 @@ async fn spinning_now_reads_the_community_only_when_asked() {
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
 
     remove(&app.pool, &["guards.spinner"]).await;
+}
+
+#[tokio::test]
+async fn the_podiums_rank_the_members_without_the_admins() {
+    let app = common::TestApp::new();
+    let names = ["podium.boss", "podium.first", "podium.second"];
+    remove(&app.pool, &names).await;
+    let admin = member(&app.pool, names[0], true, "unused").await;
+    let first = member(&app.pool, names[1], false, "unused").await;
+    let second = member(&app.pool, names[2], false, "unused").await;
+    // Far above whatever the test database holds
+    for (who, logins) in [
+        (&admin, 9_000_000),
+        (&first, 8_000_000),
+        (&second, 7_000_000),
+    ] {
+        sqlx::query("UPDATE users SET number_of_connections = $2 WHERE user_uuid = $1::uuid")
+            .bind(who.uuid.to_string())
+            .bind(logins)
+            .execute(&app.pool)
+            .await
+            .unwrap();
+    }
+
+    let top = app
+        .send(
+            "GET",
+            "/api/vk-admin/top-members",
+            &[ORIGIN, ("authorization", &admin.bearer())],
+            None,
+        )
+        .await;
+    assert_eq!(top.status, StatusCode::OK);
+    let logins = &top.json()["logins"];
+    assert_eq!(logins["members"][0]["username"], names[1]);
+    assert_eq!(logins["members"][0]["score"], 8_000_000);
+    assert_eq!(logins["members"][1]["username"], names[2]);
+    let total = logins["total"].as_i64().unwrap();
+    assert!((15_000_000..16_000_000).contains(&total), "{total}");
+    for ranking in ["albums", "artists", "spots"] {
+        assert!(top.json()[ranking]["members"].is_array());
+    }
+    remove(&app.pool, &names).await;
+}
+
+#[tokio::test]
+async fn an_admin_disables_enables_and_deletes_an_account() {
+    let app = common::TestApp::new();
+    let names = ["guards.boss", "guards.rude_one", "guards.reader"];
+    remove(&app.pool, &names).await;
+    let admin = member(&app.pool, names[0], true, "unused").await;
+    let rude = member(&app.pool, names[1], false, "unused").await;
+    let reader = member(&app.pool, names[2], false, "unused").await;
+    let shelf = collection(&app.pool, &rude, "guards-rude", true).await;
+    let token = "0123456789abcdef0123456789abcdef";
+    sqlx::query("UPDATE collections SET share_token = $2 WHERE id = $1")
+        .bind(shelf)
+        .bind(token)
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let boss = admin.bearer();
+    let account = format!("/api/vk-admin/members/{}", rude.uuid);
+    let send = async |method: &str, uri: &str, bearer: &str| {
+        app.send(method, uri, &[ORIGIN, ("authorization", bearer)], None)
+            .await
+    };
+    // What the account, another member and a visitor get
+    let statuses = async || {
+        [
+            send("GET", "/api/users/me", &rude.bearer()).await.status,
+            send(
+                "GET",
+                &format!("/api/collections/{shelf}/details"),
+                &reader.bearer(),
+            )
+            .await
+            .status,
+            app.send(
+                "GET",
+                &format!("/api/collections/shared/{token}"),
+                &[ORIGIN],
+                None,
+            )
+            .await
+            .status,
+        ]
+    };
+    assert_eq!(statuses().await, [StatusCode::OK; 3]);
+
+    // The _ of the search is a plain character
+    let found = send("GET", "/api/vk-admin/members?q=S.RUDE_", &boss).await;
+    assert_eq!(found.json()["total"], 1);
+    let listed = &found.json()["items"][0];
+    assert_eq!(listed["username"], names[1]);
+    assert_eq!(listed["public_collections_count"], 1);
+    assert_eq!(listed["is_active"], true);
+    assert!(listed.get("email").is_none());
+
+    let refused = send("POST", &format!("{account}/disable"), &reader.bearer()).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+
+    let disabled = send("POST", &format!("{account}/disable"), &boss).await;
+    assert_eq!(disabled.status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        statuses().await,
+        [
+            StatusCode::UNAUTHORIZED,
+            StatusCode::NOT_FOUND,
+            StatusCode::NOT_FOUND
+        ]
+    );
+
+    let enabled = send("POST", &format!("{account}/enable"), &boss).await;
+    assert_eq!(enabled.status, StatusCode::NO_CONTENT);
+    assert_eq!(statuses().await, [StatusCode::OK; 3]);
+
+    let deleted = send("DELETE", &account, &boss).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT);
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM collections WHERE id = $1")
+        .bind(shelf)
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    assert_eq!(
+        send("DELETE", &account, &boss).await.status,
+        StatusCode::NOT_FOUND
+    );
+
+    // No admin account, one's own included
+    let own = format!("/api/vk-admin/members/{}", admin.uuid);
+    for (method, uri) in [("DELETE", own.clone()), ("POST", format!("{own}/disable"))] {
+        assert_eq!(
+            send(method, &uri, &boss).await.status,
+            StatusCode::FORBIDDEN
+        );
+    }
+    remove(&app.pool, &names).await;
 }

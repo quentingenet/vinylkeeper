@@ -52,11 +52,22 @@ interface PaginatedModerationRequestResponse {
   total_pages: number;
 }
 
+interface ReportCounts {
+  total: number;
+  open: number;
+  resolved: number;
+  dismissed: number;
+}
+
+/** The moderation requests of the Atlas, then the members' reports */
 export interface ModerationStats {
   total: number;
   pending: number;
   approved: number;
   rejected: number;
+  /** Missing from an API older than the admin tabs */
+  place_reports?: ReportCounts;
+  collection_reports?: ReportCounts;
 }
 
 export type PlaceReportIssue = "name" | "description" | "address" | "website" | "type" | "closed";
@@ -147,6 +158,34 @@ export interface UserBlock {
   blocked_at: string;
 }
 
+/** An account in the admin panel. Its email is not shown. */
+export interface ManagedMember {
+  username: string;
+  user_uuid: string;
+  is_active: boolean;
+  is_admin: boolean;
+  collections_count: number;
+  public_collections_count: number;
+  created_at: string;
+  last_seen_at: string | null;
+}
+
+/** The first five members of a ranking, and the total of all members; admins count in neither */
+export interface Podium {
+  total: number;
+  members: { username: string; user_uuid: string; score: number }[];
+}
+
+export type TopMembers = Record<"logins" | "albums" | "artists" | "spots", Podium>;
+
+interface ManagedMemberList {
+  items: ManagedMember[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
 export interface DiscogsUsage {
   current_hour: DiscogsUsageTotals;
   last_24_hours: DiscogsUsageTotals;
@@ -199,12 +238,37 @@ class AdminApiService extends BaseApiService {
     return this.get<ModerationStats>("/vk-admin/moderation-stats");
   }
 
-  /** Calls made to the Discogs API in the current hour and the last 24 hours */
+  /** The accounts whose username holds the search, disabled ones first */
+  async getMembers(search: string, page: number, limit: number): Promise<ManagedMemberList> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search) params.set("q", search);
+    return this.get<ManagedMemberList>(`/vk-admin/members?${params.toString()}`);
+  }
+
+  async getTopMembers(): Promise<TopMembers> {
+    return this.get<TopMembers>("/vk-admin/top-members");
+  }
+
+  /** No login any more, and nothing of the member shows; nothing is erased */
+  async disableMember(userUuid: string): Promise<void> {
+    return this.post<void>(`/vk-admin/members/${userUuid}/disable`);
+  }
+
+  async enableMember(userUuid: string): Promise<void> {
+    return this.post<void>(`/vk-admin/members/${userUuid}/enable`);
+  }
+
+  /** The account and all it owns, for good */
+  async deleteMember(userUuid: string): Promise<void> {
+    return this.delete<void>(`/vk-admin/members/${userUuid}`);
+  }
+
   /** The latest blocks between members, latest first */
   async getUserBlocks(): Promise<UserBlock[]> {
     return this.get<UserBlock[]>("/vk-admin/user-blocks");
   }
 
+  /** Calls made to the Discogs API in the current hour and the last 24 hours */
   async getDiscogsUsage(): Promise<DiscogsUsage> {
     return this.get<DiscogsUsage>("/vk-admin/discogs-usage");
   }

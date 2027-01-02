@@ -9,6 +9,7 @@ use vinylkeeper_application::moderation::RequestPage;
 use vinylkeeper_domain::moderation::{
     Decision, ModeratedPlace, ModerationRequest, ModerationStats,
 };
+use vinylkeeper_domain::reports::{ReportCounts, ReportStats};
 
 use vinylkeeper_domain::text::python_repr;
 
@@ -89,13 +90,23 @@ pub struct StatusCounts {
     rejected_count: i64,
 }
 
-/// ModerationStatsResponse
+#[derive(Serialize)]
+pub struct ReportCountsResponse {
+    total: i64,
+    open: i64,
+    resolved: i64,
+    dismissed: i64,
+}
+
+/// ModerationStatsResponse, with the counts of the members' reports, which Python did not have
 #[derive(Serialize)]
 pub struct ModerationStatsResponse {
     total: i64,
     pending: i64,
     approved: i64,
     rejected: i64,
+    place_reports: ReportCountsResponse,
+    collection_reports: ReportCountsResponse,
 }
 
 impl From<ModeratedPlace> for PlaceMiniResponse {
@@ -138,13 +149,26 @@ impl From<ModerationRequest> for ModerationRequestResponse {
     }
 }
 
-impl From<ModerationStats> for ModerationStatsResponse {
-    fn from(stats: ModerationStats) -> Self {
+impl From<ReportCounts> for ReportCountsResponse {
+    fn from(counts: ReportCounts) -> Self {
+        Self {
+            total: counts.total,
+            open: counts.open,
+            resolved: counts.resolved,
+            dismissed: counts.dismissed,
+        }
+    }
+}
+
+impl From<(ModerationStats, ReportStats)> for ModerationStatsResponse {
+    fn from((stats, reports): (ModerationStats, ReportStats)) -> Self {
         Self {
             total: stats.total,
             pending: stats.pending,
             approved: stats.approved,
             rejected: stats.rejected,
+            place_reports: reports.places.into(),
+            collection_reports: reports.collections.into(),
         }
     }
 }

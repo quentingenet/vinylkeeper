@@ -13,19 +13,24 @@ const MOSAIC_HEIGHT = 220;
 const COMPACT_MOSAIC_HEIGHT = 120;
 // Cells are ~107×110px; request 2x for sharp covers on high-density screens
 const COVER_PROXY_SIZE = 220;
+const LARGE_COVER_PROXY_SIZE = 300;
 
 interface CoverMosaicProps {
   images: string[];
+  /** As high as its width asks for, with square covers, instead of a fixed height */
+  large?: boolean;
 }
 
 /** All-or-nothing: the default artwork unless all 6 covers are usable and load. */
-export default function CoverMosaic({ images }: CoverMosaicProps) {
+export default function CoverMosaic({ images, large = false }: CoverMosaicProps) {
   const [hasBrokenCover, setHasBrokenCover] = useState(false);
   const { t } = useTranslation("collections");
-  const height = useCompactCards() ? COMPACT_MOSAIC_HEIGHT : MOSAIC_HEIGHT;
+  const compact = useCompactCards();
+  const size = large ? { aspectRatio: "3 / 2" } : { height: compact ? COMPACT_MOSAIC_HEIGHT : MOSAIC_HEIGHT };
+  const proxySize = large ? LARGE_COVER_PROXY_SIZE : COVER_PROXY_SIZE;
 
   const covers = images
-    .map((src) => buildProxyImageUrl(src, COVER_PROXY_SIZE, COVER_PROXY_SIZE, 80, true))
+    .map((src) => buildProxyImageUrl(src, proxySize, proxySize, 80, true))
     .filter((url) => url !== "")
     .slice(0, MOSAIC_COVERS_COUNT);
 
@@ -39,7 +44,7 @@ export default function CoverMosaic({ images }: CoverMosaicProps) {
         sx={{
           display: "block",
           width: "100%",
-          height,
+          ...size,
           objectFit: "cover",
           borderTopLeftRadius: 4,
           borderTopRightRadius: 4,
@@ -58,7 +63,7 @@ export default function CoverMosaic({ images }: CoverMosaicProps) {
         gridTemplateColumns: "repeat(3, 1fr)",
         gridTemplateRows: "repeat(2, 1fr)",
         width: "100%",
-        height,
+        ...size,
         overflow: "hidden",
         borderTopLeftRadius: 4,
         borderTopRightRadius: 4,
@@ -76,7 +81,7 @@ export default function CoverMosaic({ images }: CoverMosaicProps) {
           loading="lazy"
           onLoad={revealImage}
           onError={() => setHasBrokenCover(true)}
-          sx={{ ...fadeInImageStyle, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          sx={{ ...fadeInImageStyle, width: "100%", height: "100%", minHeight: 0, objectFit: "cover", display: "block" }}
         />
       ))}
     </Box>

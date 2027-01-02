@@ -53,9 +53,9 @@ impl From<MemberBlock> for MemberBlockResponse {
     }
 }
 
-type NoContent = (StatusCode, SetCookies, [(HeaderName, &'static str); 1]);
+pub(crate) type NoContent = (StatusCode, SetCookies, [(HeaderName, &'static str); 1]);
 
-fn no_content(cookie: SetCookies) -> NoContent {
+pub(crate) fn no_content(cookie: SetCookies) -> NoContent {
     (
         StatusCode::NO_CONTENT,
         cookie,
@@ -64,7 +64,7 @@ fn no_content(cookie: SetCookies) -> NoContent {
 }
 
 /// The UUID of the path, in its hyphenated form as the users table gives it
-fn path_uuid(path: Result<Path<String>, PathRejection>) -> Result<String, ApiError> {
+pub(crate) fn path_uuid(path: Result<Path<String>, PathRejection>) -> Result<String, ApiError> {
     let Ok(Path(text)) = path else {
         return Err(ApiError::validation());
     };

@@ -4,6 +4,7 @@
 use std::future::Future;
 
 use vinylkeeper_domain::moderation::{Decision, ModerationRequest, ModerationStats};
+use vinylkeeper_domain::reports::ReportStats;
 
 use crate::error::AppError;
 use crate::mail::{Mail, Mailer};
@@ -32,6 +33,8 @@ pub trait ModerationRepository: Send + Sync {
     ) -> impl Future<Output = Result<i64, AppError>> + Send;
 
     fn stats(&self) -> impl Future<Output = Result<ModerationStats, AppError>> + Send;
+
+    fn report_stats(&self) -> impl Future<Output = Result<ReportStats, AppError>> + Send;
 
     fn request(
         &self,
@@ -117,8 +120,10 @@ impl<R: ModerationRepository, M: Mailer> ModerationService<R, M> {
         Ok(paged(items, total, page, limit))
     }
 
-    pub async fn stats(&self) -> Result<ModerationStats, AppError> {
-        self.repository.stats().await
+    /// The counts of the requests, then those of the members' reports
+    pub async fn stats(&self) -> Result<(ModerationStats, ReportStats), AppError> {
+        let requests = self.repository.stats().await?;
+        Ok((requests, self.repository.report_stats().await?))
     }
 
     pub async fn request(&self, id: i32) -> Result<ModerationRequest, AppError> {

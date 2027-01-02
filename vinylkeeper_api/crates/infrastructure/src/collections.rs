@@ -15,7 +15,7 @@ use vinylkeeper_domain::records::{
     AlbumCopy, CollectionArtist, ExternalSource, Pressing, VinylState,
 };
 
-use crate::blocks::not_blocked;
+use crate::blocks::visible_member;
 use crate::works::{a_to_z, album_part, artist_part, work_key};
 
 #[derive(Clone)]
@@ -291,12 +291,12 @@ macro_rules! listed_query {
 }
 
 /// The public collections of the other members that hold something, none of a member blocked
-/// either way
+/// either way or disabled
 macro_rules! public_filter {
     () => {
         concat!(
             "c.is_public IS true AND c.owner_id <> $1 AND ",
-            not_blocked!("$1", "c.owner_id"),
+            visible_member!("$1", "c.owner_id"),
             "AND (",
             "EXISTS (SELECT 1 FROM collection_album ca WHERE ca.collection_id = c.id) OR ",
             "EXISTS (SELECT 1 FROM collection_artist cr WHERE cr.collection_id = c.id)) "
@@ -470,7 +470,8 @@ impl CollectionRepository for PgCollectionRepository {
     async fn shared(&self, share_token: &str) -> Result<Option<SharedCollection>, AppError> {
         let row: Option<(i32, String, Option<String>, bool, i32, String)> = sqlx::query_as(
             "SELECT c.id, c.name, c.description, c.is_public, c.owner_id, u.username \
-             FROM collections c JOIN users u ON u.id = c.owner_id WHERE c.share_token = $1",
+             FROM collections c JOIN users u ON u.id = c.owner_id \
+             WHERE c.share_token = $1 AND u.is_active",
         )
         .bind(share_token)
         .fetch_optional(&self.pool)
@@ -540,7 +541,7 @@ impl CollectionRepository for PgCollectionRepository {
     async fn visibility(&self, id: i32, viewer_id: i32) -> Result<Option<Visibility>, AppError> {
         let row: Option<(bool, i32, bool)> = sqlx::query_as(concat!(
             "SELECT c.is_public, c.owner_id, NOT ",
-            not_blocked!("$2", "c.owner_id"),
+            visible_member!("$2", "c.owner_id"),
             "AS blocked FROM collections c WHERE c.id = $1"
         ))
         .bind(id)

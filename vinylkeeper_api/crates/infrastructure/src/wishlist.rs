@@ -9,7 +9,7 @@ use vinylkeeper_domain::collections::SharedItem;
 use vinylkeeper_domain::discogs::{DiscogsReference, EntityKind};
 use vinylkeeper_domain::wishlist::{Wish, WishedPressing, WishlistCard};
 
-use crate::blocks::not_blocked;
+use crate::blocks::visible_member;
 use crate::catalog;
 use crate::works::{a_to_z, album_part, artist_part, work_key};
 
@@ -223,7 +223,7 @@ impl WishlistRepository for PgWishlistRepository {
         sqlx::query_scalar(concat!(
             "SELECT EXISTS (SELECT 1 FROM collections WHERE owner_id = $1 AND is_public IS TRUE) ",
             "AND ",
-            not_blocked!("$2", "$1"),
+            visible_member!("$2", "$1"),
         ))
         .bind(member_id)
         .bind(viewer_id)

@@ -33,6 +33,22 @@ impl ReportStatus {
     }
 }
 
+/// How many reports there are of one kind
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ReportCounts {
+    pub total: i64,
+    pub open: i64,
+    pub resolved: i64,
+    pub dismissed: i64,
+}
+
+/// The counts of every kind of report, for the admin panel
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ReportStats {
+    pub places: ReportCounts,
+    pub collections: ReportCounts,
+}
+
 /// What a member can say is wrong about a spot
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PlaceIssue {

@@ -21,6 +21,7 @@ use vinylkeeper_application::exports::ExportService;
 use vinylkeeper_application::external_references::ExternalReferenceService;
 use vinylkeeper_application::images::CoverService;
 use vinylkeeper_application::login::LoginService;
+use vinylkeeper_application::member_admin::MemberAdminService;
 use vinylkeeper_application::moderation::ModerationService;
 use vinylkeeper_application::music_search::MusicSearchService;
 use vinylkeeper_application::place_reports::PlaceReportService;
@@ -128,6 +129,7 @@ pub struct AppState {
     pub place_reports: Arc<PlaceReports>,
     pub collections: Arc<CollectionService<PgCollectionRepository>>,
     pub blocks: Arc<BlockService<PgBlockRepository>>,
+    pub member_admin: Arc<MemberAdminService<PgMemberRepository>>,
     pub collection_edits: Arc<CollectionEditService<PgCollectionEditRepository>>,
     pub shared: Arc<SharedCollectionService<PgCollectionRepository, PgWishlistRepository>>,
     pub wishlist: Arc<WishlistService<PgWishlistRepository>>,
@@ -184,6 +186,9 @@ impl AppState {
                 mailer.clone(),
             )),
             blocks: Arc::new(BlockService::new(PgBlockRepository::new(pool.clone()))),
+            member_admin: Arc::new(MemberAdminService::new(PgMemberRepository::new(
+                pool.clone(),
+            ))),
             collections: Arc::new(CollectionService::new(PgCollectionRepository::new(
                 pool.clone(),
             ))),

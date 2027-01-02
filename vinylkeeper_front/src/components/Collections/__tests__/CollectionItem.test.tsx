@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CollectionItem from "@components/Collections/CollectionItem";
 import type { CollectionListItemResponse } from "@services/CollectionApiService";
@@ -147,7 +147,11 @@ describe("CollectionItem", () => {
     await user.type(screen.getByLabelText("Confirm deletion"), "DELETE");
     await user.click(deleteButton);
 
-    expect(deleteCollectionMock).toHaveBeenCalledWith(5);
+    // The card fades out before the collection leaves the list
+    expect(screen.getByText("Jazz shelf").closest(".MuiCard-root")).toHaveStyle({ opacity: "0" });
+    expect(deleteCollectionMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(deleteCollectionMock).toHaveBeenCalledWith(5));
+    expect(deleteCollectionMock).toHaveBeenCalledTimes(1);
   });
 
   it("offers no save of a save", () => {

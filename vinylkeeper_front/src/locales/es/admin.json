@@ -9,8 +9,7 @@
     "pending": "Pendiente",
     "approved": "Aprobado",
     "rejected": "Rechazado",
-    "removed": "Retirado",
-    "total": "Total"
+    "removed": "Retirado"
   },
   "edit": {
     "title": "Editar el lugar",
@@ -75,11 +74,8 @@
   "page": {
     "deniedTitle": "Se requiere acceso de administrador",
     "deniedText": "Necesitas permisos de administrador para acceder a esta página.",
-    "title": "Administración",
     "loadError": "Error al cargar las solicitudes de moderación",
-    "pending": "Solicitudes pendientes ({{count}})",
-    "noPending": "No hay solicitudes pendientes",
-    "all": "Todas las solicitudes ({{count}})"
+    "noPending": "No hay solicitudes pendientes"
   },
   "columns": {
     "spot": "Lugar",
@@ -157,5 +153,81 @@
       "blocked": "Miembro bloqueado",
       "date": "Fecha"
     }
+  },
+  "members": {
+    "title": "Miembros ({{total}})",
+    "description": "Un miembro desactivado ya no puede iniciar sesión, y sus colecciones, su lista de deseos y sus novedades quedan ocultas para todos. No se borra nada: puedes reactivar la cuenta. La eliminación es definitiva.",
+    "search": "Buscar un nombre de usuario",
+    "loading": "Cargando miembros",
+    "loadError": "No se pudieron cargar los miembros.",
+    "empty": "Ningún miembro encontrado.",
+    "never": "Nunca",
+    "active": "Activo",
+    "disabled": "Desactivado",
+    "admin": "Admin",
+    "columns": {
+      "username": "Nombre de usuario",
+      "collections": "Colecciones (públicas)",
+      "createdAt": "Registro",
+      "lastSeen": "Última visita",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "disable": "Desactivar a {{name}}",
+    "enable": "Reactivar a {{name}}",
+    "delete": "Eliminar a {{name}}",
+    "disableDone": "La cuenta de {{name}} está desactivada.",
+    "enableDone": "La cuenta de {{name}} está reactivada.",
+    "deleteDone": "La cuenta de {{name}} se ha eliminado.",
+    "failed": "La acción ha fallado. Inténtalo de nuevo.",
+    "disableTitle": "¿Desactivar la cuenta de {{name}}?",
+    "disableText": "Se cierra su sesión y nadie ve ya sus colecciones, su lista de deseos ni sus novedades. Al volver a iniciar sesión, un mensaje indica que la cuenta está desactivada y que puede contactarte.",
+    "disableConfirm": "Desactivar",
+    "deleteTitle": "¿Eliminar la cuenta de {{name}}?",
+    "deleteText": "La cuenta, sus colecciones, su lista de deseos, sus me gusta y su conexión con Discogs se eliminan definitivamente. El mismo correo y el mismo nombre podrán registrarse de nuevo: para apartar a alguien, desactiva la cuenta."
+  },
+  "tabs": {
+    "label": "Secciones de administración",
+    "spots": "Lugares",
+    "reports": "Avisos",
+    "members": "Miembros",
+    "discogs": "Discogs",
+    "top": "Top miembros"
+  },
+  "stats": {
+    "total": "Total",
+    "pending": "Pendientes",
+    "approved": "Aprobados o resueltos",
+    "rejected": "Rechazados o descartados",
+    "description": "Lugares propuestos, avisos de lugares y denuncias de colecciones juntos."
+  },
+  "requests": {
+    "pending": "Pendientes ({{count}})",
+    "all": "Todas ({{count}})",
+    "shown": "Solicitudes mostradas",
+    "none": "Todavía no hay solicitudes"
+  },
+  "reportKinds": {
+    "places": "Lugares ({{count}})",
+    "collections": "Colecciones ({{count}})",
+    "shown": "Tipo de aviso"
+  },
+  "memberViews": {
+    "accounts": "Cuentas",
+    "blocks": "Bloqueos",
+    "shown": "Datos de miembros mostrados"
+  },
+  "top": {
+    "description": "Los miembros más activos, sin los administradores.",
+    "logins": "Inicios de sesión",
+    "albums": "Álbumes añadidos",
+    "artists": "Artistas añadidos",
+    "spots": "Lugares propuestos",
+    "total": "Total: {{total}}",
+    "empty": "Nadie por ahora.",
+    "loading": "Cargando el top de miembros",
+    "loadError": "No se pudo cargar el top de miembros.",
+    "place": "Puesto {{rank}}: {{name}}, {{score}}",
+    "loginsHint": "Inicios de sesión con el formulario: una visita con la sesión aún abierta no cuenta."
   }
 }

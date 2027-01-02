@@ -9,8 +9,7 @@
     "pending": "Pending",
     "approved": "Approved",
     "rejected": "Rejected",
-    "removed": "Removed",
-    "total": "Total"
+    "removed": "Removed"
   },
   "edit": {
     "title": "Edit spot",
@@ -75,11 +74,8 @@
   "page": {
     "deniedTitle": "Administrator Access Required",
     "deniedText": "You must have administrator privileges to access this page.",
-    "title": "Administration",
     "loadError": "Error loading moderation requests",
-    "pending": "Pending Requests ({{count}})",
-    "noPending": "No pending requests",
-    "all": "All Requests ({{count}})"
+    "noPending": "No pending requests"
   },
   "columns": {
     "spot": "Spot",
@@ -153,5 +149,81 @@
       "blocked": "Blocked member",
       "date": "Date"
     }
+  },
+  "members": {
+    "title": "Members ({{total}})",
+    "description": "A disabled member can no longer log in, and their collections, wishlist and additions are hidden from everybody. Nothing is erased: you can enable the account again. Deleting is permanent.",
+    "search": "Search by username",
+    "loading": "Loading members",
+    "loadError": "The members could not be loaded.",
+    "empty": "No member found.",
+    "never": "Never",
+    "active": "Active",
+    "disabled": "Disabled",
+    "admin": "Admin",
+    "columns": {
+      "username": "Username",
+      "collections": "Collections (public)",
+      "createdAt": "Signed up",
+      "lastSeen": "Last visit",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "disable": "Disable {{name}}",
+    "enable": "Enable {{name}}",
+    "delete": "Delete {{name}}",
+    "disableDone": "The account of {{name}} is disabled.",
+    "enableDone": "The account of {{name}} is enabled again.",
+    "deleteDone": "The account of {{name}} is deleted.",
+    "failed": "The action failed. Please try again.",
+    "disableTitle": "Disable the account of {{name}}?",
+    "disableText": "They are logged out, and nobody sees their collections, wishlist and additions any more. At the next login, they read that the account is disabled and can contact you.",
+    "disableConfirm": "Disable",
+    "deleteTitle": "Delete the account of {{name}}?",
+    "deleteText": "The account, its collections, wishlist, likes and Discogs connection are deleted for good. The same email and username can then sign up again: to keep someone out, disable the account instead."
+  },
+  "tabs": {
+    "label": "Admin sections",
+    "spots": "Spots",
+    "reports": "Reports",
+    "members": "Members",
+    "discogs": "Discogs",
+    "top": "Top members"
+  },
+  "stats": {
+    "total": "Total",
+    "pending": "To handle",
+    "approved": "Approved or resolved",
+    "rejected": "Rejected or dismissed",
+    "description": "Suggested spots, spot reports and collection reports together."
+  },
+  "requests": {
+    "pending": "Pending ({{count}})",
+    "all": "All ({{count}})",
+    "shown": "Requests shown",
+    "none": "No request yet"
+  },
+  "reportKinds": {
+    "places": "Spots ({{count}})",
+    "collections": "Collections ({{count}})",
+    "shown": "Kind of report"
+  },
+  "memberViews": {
+    "accounts": "Accounts",
+    "blocks": "Blocks",
+    "shown": "Member data shown"
+  },
+  "top": {
+    "description": "The most active members, admins left out.",
+    "logins": "Logins",
+    "albums": "Albums added",
+    "artists": "Artists added",
+    "spots": "Spots suggested",
+    "total": "Total: {{total}}",
+    "empty": "Nobody yet.",
+    "loading": "Loading the top members",
+    "loadError": "The top members could not be loaded.",
+    "place": "Rank {{rank}}: {{name}}, {{score}}",
+    "loginsHint": "Logins through the form: a visit with a session still open does not count."
   }
 }

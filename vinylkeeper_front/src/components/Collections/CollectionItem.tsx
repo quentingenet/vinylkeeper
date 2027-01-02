@@ -44,6 +44,9 @@ import { formatLocale } from "@utils/i18n";
 
 const formatDate = (dateString: string) => new Date(dateString).toLocaleDateString(formatLocale());
 
+/** How long the card of a deleted collection takes to fade out */
+const DELETE_FADE_MS = 300;
+
 interface CollectionItemProps {
   collection: CollectionResponse | CollectionListItemResponse;
   onSwitchArea: (isPublic: boolean) => void;
@@ -55,6 +58,8 @@ interface CollectionItemProps {
   ) => void;
   isOwner: boolean;
   showOwner: boolean;
+  /** A card alone or nearly on the page: its cover grows with its width */
+  large?: boolean;
 }
 
 export default function CollectionItem({
@@ -64,6 +69,7 @@ export default function CollectionItem({
   onCollectionClick,
   isOwner,
   showOwner,
+  large = false,
 }: CollectionItemProps) {
   const { t } = useTranslation("collections");
   const compact = useCompactCards();
@@ -78,6 +84,7 @@ export default function CollectionItem({
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   // Same safeguard as the account deletion: the word typed, not a single click
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [isLeaving, setIsLeaving] = useState(false);
   const [showStatusToast, setShowStatusToast] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [statusSeverity, setStatusSeverity] = useState<"success" | "error">("success");
@@ -159,8 +166,11 @@ export default function CollectionItem({
       setOpenDeleteDialog(false);
       return;
     }
-    deleteCollection(collection.id);
     closeDeleteDialog();
+    // The list loses the card as soon as the deletion is sent: the fade comes first. Refused by the API,
+    // the collection comes back as a new card.
+    setIsLeaving(true);
+    setTimeout(() => deleteCollection(collection.id), DELETE_FADE_MS);
   };
 
   const handleEdit = (e: React.MouseEvent) => {
@@ -179,6 +189,9 @@ export default function CollectionItem({
           // The card just liked grows for a moment, over its neighbours
           zIndex: likeCooldown ? 1 : "auto",
           animation: likeCooldown ? `${zoomPulse} 700ms ease` : "none",
+          opacity: isLeaving ? 0 : 1,
+          pointerEvents: isLeaving ? "none" : "auto",
+          transition: `opacity ${DELETE_FADE_MS}ms ease, box-shadow 300ms ease`,
           p: 0,
           display: "flex",
           flexDirection: "column",
@@ -226,7 +239,7 @@ export default function CollectionItem({
           sx={{ position: "relative", flexShrink: 0 }}
         >
           {/* key resets the broken-cover state when the covers change */}
-          <CoverMosaic key={previewImages.join("|")} images={previewImages} />
+          <CoverMosaic key={previewImages.join("|")} images={previewImages} large={large} />
           <Typography
             variant="caption"
             data-testid="collection-content-counts"

@@ -30,6 +30,7 @@ export default function PlaceReportsPanel() {
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.moderation.allPlaceReports() });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.moderation.stats() });
     // The map and the spot lists show the corrected spot
     void queryClient.invalidateQueries({ queryKey: queryKeys.places.all() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.places.map() });

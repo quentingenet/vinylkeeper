@@ -5,6 +5,7 @@ import {
   MOBILE_CARD_COLUMNS,
   MOBILE_COLLECTION_COLUMNS,
   collectionsGridLayout,
+  largeCollectionsLayout,
   mediaGridLayout,
 } from "@components/Collections/collectionGridLayout";
 
@@ -51,5 +52,21 @@ describe("collectionsGridLayout", () => {
 
   it("shows the compact cards on a phone", () => {
     expect(collectionsGridLayout(370, true).columns).toBe(MOBILE_COLLECTION_COLUMNS);
+  });
+});
+
+describe("largeCollectionsLayout", () => {
+  it.each([
+    ["one on a computer", false, 4, 1, { columns: 1, maxWidth: 520 }],
+    ["two on a computer", false, 4, 2, { columns: 2, maxWidth: 1056 }],
+    ["two where a single card holds", false, 1, 2, { columns: 1, maxWidth: 520 }],
+    ["two on a phone", true, 2, 2, { columns: 1, maxWidth: 520 }],
+    ["three", false, 4, 3, null],
+  ])("lays out %s", (_case, isMobile, columns, count, layout) => {
+    expect(largeCollectionsLayout(isMobile, columns, count, 1)).toEqual(layout);
+  });
+
+  it("is not for the last page of a longer list", () => {
+    expect(largeCollectionsLayout(false, 4, 1, 2)).toBeNull();
   });
 });

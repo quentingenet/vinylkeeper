@@ -1,99 +1,45 @@
-import React, { useState } from "react";
-import {
-  Box,
-  Typography,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TablePagination,
-  Alert,
-  CircularProgress,
-  IconButton,
-  Snackbar,
-} from "@mui/material";
-import { Visibility, AdminPanelSettings, Edit, Delete } from "@mui/icons-material";
-import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "@utils/queryKeys";
-import { adminApiService } from "@services/AdminApiService";
+import type { ComponentType, SyntheticEvent } from "react";
+import { Badge, Box, GlobalStyles, Tab, Tabs, Typography } from "@mui/material";
+import { AdminPanelSettings } from "@mui/icons-material";
+import { useSearchParams } from "react-router-dom";
 import { useUserContext } from "@contexts/UserContext";
-import useDetectMobile from "@hooks/useDetectMobile";
-import { useModerationActions } from "@hooks/useModerationActions";
-import ModerationStatsCards from "@components/Admin/ModerationStatsCards";
-import ModerationDetailDialog from "@components/Admin/ModerationDetailDialog";
-import PlaceReportsPanel from "@components/Admin/PlaceReportsPanel";
-import CollectionReportsPanel from "@components/Admin/CollectionReportsPanel";
+import { useModerationStats } from "@hooks/useModerationStats";
 import DiscogsUsagePanel from "@components/Admin/DiscogsUsagePanel";
-import UserBlocksPanel from "@components/Admin/UserBlocksPanel";
-import AdminSpotEditDialog from "@components/Admin/AdminSpotEditDialog";
-import RemoveSpotDialog from "@components/Admin/RemoveSpotDialog";
-import { ADMIN_LIVE_QUERY, getStatusChip, formatDate, tablePaginationSx } from "@components/Admin/adminUtils";
+import MembersTab from "@components/Admin/MembersTab";
+import ModerationStatsCards from "@components/Admin/ModerationStatsCards";
+import ReportsTab from "@components/Admin/ReportsTab";
+import SpotRequestsPanel from "@components/Admin/SpotRequestsPanel";
+import TopMembersPanel from "@components/Admin/TopMembersPanel";
+import { primaryTabsSx } from "@components/UI/tabsStyles";
+import { COLLECTIONS_TAB_PARAM } from "@utils/GlobalUrls";
 import { colors } from "@styles/colors";
 import { useTranslation } from "react-i18next";
 
-const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+const TABS = ["spots", "reports", "members", "top", "discogs"] as const;
+type AdminTab = (typeof TABS)[number];
 
-const Admin: React.FC = () => {
+const PANELS: Record<AdminTab, ComponentType> = {
+  spots: SpotRequestsPanel,
+  reports: ReportsTab,
+  members: MembersTab,
+  top: TopMembersPanel,
+  discogs: DiscogsUsagePanel,
+};
+
+export default function Admin() {
   const { t } = useTranslation("admin");
-  const { isMobile } = useDetectMobile();
   const { currentUser } = useUserContext();
-
-  const [allPage, setAllPage] = useState(0);
-  const [allRowsPerPage, setAllRowsPerPage] = useState(10);
-  const [pendingPage, setPendingPage] = useState(0);
-  const [pendingRowsPerPage, setPendingRowsPerPage] = useState(10);
-
   const isAdmin = currentUser?.is_admin === true;
+  const { data: stats, isLoading } = useModerationStats(isAdmin);
 
-  const {
-    selectedRequest,
-    detailDialogOpen,
-    moderationActionError,
-    feedback,
-    closeFeedback,
-    closeDialog,
-    handleViewDetails,
-    handleApprove,
-    handleReject,
-    editingPlace,
-    handleEdit,
-    closeEdit,
-    handleSpotSaved,
-    removingPlace,
-    handleRemove,
-    cancelRemove,
-    confirmRemove,
-    isRemoving,
-    isApproving,
-    isRejecting,
-  } = useModerationActions();
-
-  const { data: moderationData, isLoading: isLoadingRequests, error: requestsError } = useQuery({
-    queryKey: queryKeys.moderation.list(allPage + 1, allRowsPerPage),
-    queryFn: () => adminApiService.getModerationRequests(allPage + 1, allRowsPerPage),
-    enabled: isAdmin,
-    ...ADMIN_LIVE_QUERY,
-    gcTime: 5 * 60 * 1000,
-  });
-
-  const { data: pendingData, isLoading: isLoadingPending } = useQuery({
-    queryKey: queryKeys.moderation.pendingList(pendingPage + 1, pendingRowsPerPage),
-    queryFn: () => adminApiService.getPendingModerationRequests(pendingPage + 1, pendingRowsPerPage),
-    enabled: isAdmin,
-    ...ADMIN_LIVE_QUERY,
-    gcTime: 5 * 60 * 1000,
-  });
-
-  const { data: stats, isLoading: isLoadingStats } = useQuery({
-    queryKey: queryKeys.moderation.stats(),
-    queryFn: () => adminApiService.getModerationStats(),
-    enabled: isAdmin,
-    ...ADMIN_LIVE_QUERY,
-    gcTime: 5 * 60 * 1000,
-  });
+  // The tab lives in the URL, as in the settings: back/forward and a reload keep it
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = TABS.find((tab) => tab === searchParams.get(COLLECTIONS_TAB_PARAM)) ?? "spots";
+  const handleTabChange = (_event: SyntheticEvent, next: AdminTab) => {
+    const params = new URLSearchParams(searchParams);
+    params.set(COLLECTIONS_TAB_PARAM, next);
+    setSearchParams(params);
+  };
 
   if (!isAdmin) {
     return (
@@ -118,188 +64,47 @@ const Admin: React.FC = () => {
     );
   }
 
+  const waiting: Partial<Record<AdminTab, number>> = {
+    spots: stats?.pending,
+    reports: (stats?.place_reports?.open ?? 0) + (stats?.collection_reports?.open ?? 0),
+  };
+  const Panel = PANELS[activeTab];
+
   return (
-    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, maxWidth: isMobile ? "100dvw" : "1200px", margin: "0 auto" }}>
-      <Snackbar
-        open={feedback.open}
-        autoHideDuration={4500}
-        onClose={closeFeedback}
-        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+    // The full width whatever the section holds: centred in a flex column, it would shrink to its content
+    <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, width: "100%", maxWidth: 1200, boxSizing: "border-box", mx: "auto" }}>
+      {/* Short and long sections alike keep the scrollbar, otherwise the page shifts between them */}
+      <GlobalStyles styles={{ html: { overflowY: "scroll" } }} />
+      <ModerationStatsCards stats={stats} isLoading={isLoading} />
+
+      <Tabs
+        value={activeTab}
+        onChange={handleTabChange}
+        aria-label={t("tabs.label")}
+        variant="scrollable"
+        scrollButtons="auto"
+        allowScrollButtonsMobile
+        sx={[primaryTabsSx, { borderBottom: 1, borderColor: "divider", mb: 2 }]}
       >
-        <Alert severity={feedback.severity} variant="filled" onClose={closeFeedback} sx={{ width: "100%" }}>
-          {feedback.message}
-        </Alert>
-      </Snackbar>
+        {TABS.map((tab) => (
+          <Tab
+            key={tab}
+            value={tab}
+            id={`admin-tab-${tab}`}
+            aria-controls={`admin-tabpanel-${tab}`}
+            label={
+              <Badge badgeContent={waiting[tab]} color="error" sx={{ "& .MuiBadge-badge": { right: -12 } }}>
+                {t(`tabs.${tab}`)}
+              </Badge>
+            }
+            sx={{ px: 3 }}
+          />
+        ))}
+      </Tabs>
 
-      <Box sx={{ display: "flex", alignItems: "center", mb: 3, flexWrap: "wrap" }}>
-        <AdminPanelSettings sx={{ fontSize: { xs: 24, sm: 28, md: 32 }, color: "primary.main", mr: 2 }} />
-        <Typography variant="h4" sx={{ color: "primary.main", fontSize: { xs: "1.5rem", sm: "2rem", md: "2.125rem" } }}>
-          {t("page.title")}
-        </Typography>
+      <Box role="tabpanel" id={`admin-tabpanel-${activeTab}`} aria-labelledby={`admin-tab-${activeTab}`}>
+        <Panel />
       </Box>
-
-      <ModerationStatsCards stats={stats} isLoading={isLoadingStats} />
-
-      {requestsError && (
-        <Alert severity="error" sx={{ mb: 3 }}>{t("page.loadError")}</Alert>
-      )}
-      {moderationActionError && (
-        <Alert severity="error" sx={{ mb: 3 }}>{moderationActionError}</Alert>
-      )}
-
-      <PlaceReportsPanel />
-
-      <CollectionReportsPanel />
-
-      <UserBlocksPanel />
-
-      <DiscogsUsagePanel />
-
-      {/* Pending Requests */}
-      <Typography variant="h5" sx={{ color: "primary.main", mb: 2, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
-        {t("page.pending", { count: pendingData?.total ?? 0 })}
-      </Typography>
-      {isLoadingPending ? (
-        <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
-          <CircularProgress />
-        </Box>
-      ) : pendingData && pendingData.items.length > 0 ? (
-        <Paper sx={{ bgcolor: colors.surface, mb: 4, overflowX: "auto" }}>
-          <TableContainer>
-            <Table sx={{ minWidth: { xs: 300, sm: 650 } }}>
-              <TableHead>
-                <TableRow>
-                  {["spot", "city", "user", "date", "actions"].map((h) => (
-                    <TableCell key={h} sx={{ color: "primary.main", fontWeight: "bold", fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
-                      {t(`columns.${h}`)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {pendingData.items.map((request) => (
-                  <TableRow key={request.id}>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.place?.name ?? "N/A"}</TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.place?.city}, {request.place?.country}</TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.user?.username ?? "N/A"}</TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{formatDate(request.created_at)}</TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>
-                      <IconButton onClick={() => handleViewDetails(request)} sx={{ color: "primary.main" }} size="small" aria-label={t("actions.view")}>
-                        <Visibility />
-                      </IconButton>
-                      {request.place?.is_valid !== false && (
-                        <>
-                          <IconButton onClick={() => handleEdit(request)} sx={{ color: "primary.main" }} size="small" aria-label={t("actions.edit")}>
-                            <Edit />
-                          </IconButton>
-                          <IconButton onClick={() => handleRemove(request)} sx={{ color: colors.error }} size="small" aria-label={t("actions.remove")}>
-                            <Delete />
-                          </IconButton>
-                        </>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          <TablePagination
-            component="div"
-            count={pendingData.total}
-            page={pendingPage}
-            rowsPerPage={pendingRowsPerPage}
-            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-            onPageChange={(_e, newPage) => setPendingPage(newPage)}
-            onRowsPerPageChange={(e) => { setPendingRowsPerPage(parseInt(e.target.value, 10)); setPendingPage(0); }}
-            sx={tablePaginationSx}
-          />
-        </Paper>
-      ) : (
-        <Alert severity="info" sx={{ mb: 4 }}>{t("page.noPending")}</Alert>
-      )}
-
-      {/* All Requests */}
-      <Typography variant="h5" sx={{ color: "primary.main", mb: 2, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
-        {t("page.all", { count: moderationData?.total ?? 0 })}
-      </Typography>
-      {isLoadingRequests ? (
-        <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
-          <CircularProgress />
-        </Box>
-      ) : moderationData ? (
-        <Paper sx={{ bgcolor: colors.surface, overflowX: "auto" }}>
-          <TableContainer>
-            <Table sx={{ minWidth: { xs: 300, sm: 650 } }}>
-              <TableHead>
-                <TableRow>
-                  {["spot", "city", "user", "status", "date", "updated", "actions"].map((h) => (
-                    <TableCell key={h} sx={{ color: "primary.main", fontWeight: "bold", fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
-                      {t(`columns.${h}`)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {moderationData.items.map((request) => (
-                  <TableRow key={request.id}>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.place?.name ?? "N/A"}</TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.place?.city}, {request.place?.country}</TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.user?.username ?? "N/A"}</TableCell>
-                    <TableCell>
-                      {/* A spot taken off the map keeps its row, for the history */}
-                      {getStatusChip(request.place?.is_valid === false && request.status?.name !== "rejected" ? "removed" : request.status?.name ?? "unknown")}
-                    </TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{formatDate(request.created_at)}</TableCell>
-                    <TableCell sx={{ color: colors.textLight, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>{request.place?.updated_at ? formatDate(request.place.updated_at) : "N/A"}</TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>
-                      <IconButton onClick={() => handleViewDetails(request)} sx={{ color: "primary.main" }} size="small" aria-label={t("actions.view")}>
-                        <Visibility />
-                      </IconButton>
-                      {request.place?.is_valid !== false && (
-                        <>
-                          <IconButton onClick={() => handleEdit(request)} sx={{ color: "primary.main" }} size="small" aria-label={t("actions.edit")}>
-                            <Edit />
-                          </IconButton>
-                          <IconButton onClick={() => handleRemove(request)} sx={{ color: colors.error }} size="small" aria-label={t("actions.remove")}>
-                            <Delete />
-                          </IconButton>
-                        </>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          <TablePagination
-            component="div"
-            count={moderationData.total}
-            page={allPage}
-            rowsPerPage={allRowsPerPage}
-            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-            onPageChange={(_e, newPage) => setAllPage(newPage)}
-            onRowsPerPageChange={(e) => { setAllRowsPerPage(parseInt(e.target.value, 10)); setAllPage(0); }}
-            sx={tablePaginationSx}
-          />
-        </Paper>
-      ) : null}
-
-      <ModerationDetailDialog
-        open={detailDialogOpen}
-        onClose={closeDialog}
-        selectedRequest={selectedRequest}
-        onApprove={handleApprove}
-        onReject={handleReject}
-        isApproving={isApproving}
-        isRejecting={isRejecting}
-      />
-
-      {/* Edited from the moderation lists: no report to resolve here */}
-      <AdminSpotEditDialog place={editingPlace} onClose={closeEdit} onSaved={() => void handleSpotSaved()} canResolve={false} />
-
-      <RemoveSpotDialog spot={removingPlace} onCancel={cancelRemove} onConfirm={confirmRemove} isPending={isRemoving} />
     </Box>
   );
-};
-
-export default Admin;
+}

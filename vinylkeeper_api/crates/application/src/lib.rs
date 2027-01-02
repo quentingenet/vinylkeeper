@@ -24,6 +24,7 @@ pub mod images;
 pub mod login;
 pub mod loose;
 pub mod mail;
+pub mod member_admin;
 pub mod moderation;
 pub mod music_search;
 pub mod place_reports;

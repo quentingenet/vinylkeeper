@@ -195,6 +195,21 @@ async fn a_block_hides_both_members_from_each_other_until_lifted() {
             .unwrap();
     }
 
+    // A disabled account is hidden the same way
+    let set_active = async |is_active: bool| {
+        sqlx::query("UPDATE users SET is_active = $2 WHERE id = $1")
+            .bind(owner.id)
+            .bind(is_active)
+            .execute(&pool)
+            .await
+            .unwrap();
+    };
+    set_active(false).await;
+    let disabled = seen(&pool, &viewer, &owner, collection_id).await;
+    assert!(!disabled.page && !disabled.like && !disabled.wishlist && !disabled.latest_addition);
+    assert_eq!(disabled.community, before.community - 1);
+    set_active(true).await;
+
     let lifted = seen(&pool, &viewer, &owner, collection_id).await;
     assert!(lifted.page && lifted.like && lifted.wishlist && lifted.latest_addition);
     assert_eq!(lifted.community, before.community);

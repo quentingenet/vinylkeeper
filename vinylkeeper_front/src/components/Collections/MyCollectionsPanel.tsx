@@ -4,9 +4,10 @@ import CloudDownloadOutlinedIcon from "@mui/icons-material/CloudDownloadOutlined
 import DiscogsImportDialog from "@components/Collections/DiscogsImportDialog";
 import { useDiscogsImport } from "@hooks/useDiscogsImport";
 import { isImportActive } from "@models/IDiscogsImport";
-import { growItem } from "@utils/Animations";
+import { fadeIn, fadeInLarge, fadeInLargePair, growItem } from "@utils/Animations";
 import CollectionItem from "@components/Collections/CollectionItem";
 import CollectionGrid from "@components/Collections/CollectionGrid";
+import { largeCollectionsLayout } from "@components/Collections/collectionGridLayout";
 import CollectionsPagination from "@components/Collections/CollectionsPagination";
 import LoadingCenter from "@components/UI/LoadingCenter";
 import { useState, useCallback, useEffect } from "react";
@@ -126,6 +127,13 @@ export default function MyCollectionsPanel({ columns }: { columns: number }) {
     return <LoadingCenter />;
   }
 
+  const large = largeCollectionsLayout(isMobile, columns, collections.length, totalPages);
+  const largeFade = large?.columns === 2 ? fadeInLargePair : fadeInLarge;
+
+  const pageSizeSelect = collections.length > 0 && (
+    <PageSizeSelect sizes={COLLECTIONS_PAGE_SIZES} value={pageSize} columns={columns} onChange={setPageSize} />
+  );
+
   return (
     <Box sx={{ width: "100%" }}>
       <ModalCollection
@@ -167,16 +175,31 @@ export default function MyCollectionsPanel({ columns }: { columns: number }) {
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+      {/* The import and the page size share a line: side by side in the centre on a phone, otherwise
+          the import in the centre and the page size at the right edge */}
+      <Box
+        sx={{
+          display: isMobile ? "flex" : "grid",
+          gridTemplateColumns: "1fr auto 1fr",
+          justifyContent: "center",
+          // The button takes the height of the select next to it
+          alignItems: "stretch",
+          gap: 1.5,
+          mt: 2,
+          mb: isMobile && pageSizeSelect ? 2 : 0,
+        }}
+      >
         <Button
           variant="text"
           size="small"
           startIcon={<CloudDownloadOutlinedIcon fontSize="small" />}
           onClick={() => setIsImportOpen(true)}
-          sx={{ minHeight: 44, textTransform: "none" }}
+          // No vertical padding: on two lines (small phones) it stays as high as the select
+          sx={{ minHeight: 44, py: 0, textTransform: "none", gridColumn: 2 }}
         >
           {isImportActive(latestImport) ? t("mine.importRunning") : t("mine.import")}
         </Button>
+        {pageSizeSelect && <Box sx={{ gridColumn: 3, justifySelf: "end" }}>{pageSizeSelect}</Box>}
       </Box>
       <DiscogsImportDialog
         open={isImportOpen}
@@ -193,16 +216,11 @@ export default function MyCollectionsPanel({ columns }: { columns: number }) {
         startError={startImport.error}
       />
 
-      {collections.length > 0 && (
-        <Box sx={{ display: "flex", justifyContent: isMobile ? "center" : "flex-end", mt: 2, mb: isMobile ? 2 : 0 }}>
-          <PageSizeSelect sizes={COLLECTIONS_PAGE_SIZES} value={pageSize} columns={columns} onChange={setPageSize} />
-        </Box>
-      )}
-
       {collections.length > 0 ? (
         <CollectionGrid
-          columns={columns}
+          columns={large?.columns ?? columns}
           sx={{
+            ...(large && { maxWidth: large.maxWidth, marginX: "auto" }),
             cursor: "pointer",
             transition: "transform 0.2s ease-in-out",
             "&:hover": {
@@ -211,23 +229,33 @@ export default function MyCollectionsPanel({ columns }: { columns: number }) {
           }}
         >
           {collections.map((collection: CollectionListItemResponse) => (
-            <CollectionItem
+            <Box
               key={collection.id}
-              collection={collection}
-              onSwitchArea={(newIsPublic) => {
-                handleSwitchVisibility(collection.id, newIsPublic);
+              sx={{
+                display: "flex",
+                // A new collection fades in, and all of them do when their size changes
+                animation: `${large ? largeFade : fadeIn} 400ms ease`,
+                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
               }}
-              handleOpenModalCollection={(collection) => {
-                handleOpenModalCollection(true, collection as CollectionResponse);
-              }}
-              onCollectionClick={handleCollectionClick}
-              isOwner={true}
-              showOwner={false}
-            />
+            >
+              <CollectionItem
+                collection={collection}
+                onSwitchArea={(newIsPublic) => {
+                  handleSwitchVisibility(collection.id, newIsPublic);
+                }}
+                handleOpenModalCollection={(collection) => {
+                  handleOpenModalCollection(true, collection as CollectionResponse);
+                }}
+                onCollectionClick={handleCollectionClick}
+                isOwner={true}
+                showOwner={false}
+                large={large !== null}
+              />
+            </Box>
           ))}
         </CollectionGrid>
       ) : (
-        <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", marginY: 4 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", marginY: 4, animation: `${fadeIn} 400ms ease` }}>
           <Typography variant="body1" sx={{ color: "text.secondary" }}>
             {t("mine.empty")}
           </Typography>

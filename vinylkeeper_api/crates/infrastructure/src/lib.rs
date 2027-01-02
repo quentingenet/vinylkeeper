@@ -24,6 +24,7 @@ mod http_status;
 pub mod images;
 pub mod jwt;
 pub mod mail;
+pub mod member_admin;
 pub mod members;
 pub mod moderation;
 pub mod passwords;

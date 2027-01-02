@@ -9,8 +9,7 @@
     "pending": "In attesa",
     "approved": "Approvato",
     "rejected": "Rifiutato",
-    "removed": "Rimosso",
-    "total": "Totale"
+    "removed": "Rimosso"
   },
   "edit": {
     "title": "Modifica il luogo",
@@ -75,11 +74,8 @@
   "page": {
     "deniedTitle": "Accesso da amministratore richiesto",
     "deniedText": "Ti servono i permessi di amministratore per aprire questa pagina.",
-    "title": "Amministrazione",
     "loadError": "Errore nel caricamento delle richieste di moderazione",
-    "pending": "Richieste in attesa ({{count}})",
-    "noPending": "Nessuna richiesta in attesa",
-    "all": "Tutte le richieste ({{count}})"
+    "noPending": "Nessuna richiesta in attesa"
   },
   "columns": {
     "spot": "Luogo",
@@ -157,5 +153,81 @@
       "blocked": "Membro bloccato",
       "date": "Data"
     }
+  },
+  "members": {
+    "title": "Membri ({{total}})",
+    "description": "Un membro disattivato non può più accedere, e le sue collezioni, la lista dei desideri e le aggiunte sono nascoste a tutti. Non viene cancellato nulla: puoi riattivare l'account. L'eliminazione è definitiva.",
+    "search": "Cerca un nome utente",
+    "loading": "Caricamento dei membri",
+    "loadError": "Impossibile caricare i membri.",
+    "empty": "Nessun membro trovato.",
+    "never": "Mai",
+    "active": "Attivo",
+    "disabled": "Disattivato",
+    "admin": "Admin",
+    "columns": {
+      "username": "Nome utente",
+      "collections": "Collezioni (pubbliche)",
+      "createdAt": "Iscrizione",
+      "lastSeen": "Ultima visita",
+      "status": "Stato",
+      "actions": "Azioni"
+    },
+    "disable": "Disattiva {{name}}",
+    "enable": "Riattiva {{name}}",
+    "delete": "Elimina {{name}}",
+    "disableDone": "L'account di {{name}} è disattivato.",
+    "enableDone": "L'account di {{name}} è riattivato.",
+    "deleteDone": "L'account di {{name}} è stato eliminato.",
+    "failed": "L'azione non è riuscita. Riprova.",
+    "disableTitle": "Disattivare l'account di {{name}}?",
+    "disableText": "La sua sessione viene chiusa e nessuno vede più le sue collezioni, la lista dei desideri e le aggiunte. Al prossimo accesso, un messaggio indica che l'account è disattivato e che è possibile contattarti.",
+    "disableConfirm": "Disattiva",
+    "deleteTitle": "Eliminare l'account di {{name}}?",
+    "deleteText": "L'account, le sue collezioni, la lista dei desideri, i mi piace e il collegamento a Discogs vengono eliminati definitivamente. Con la stessa e-mail e lo stesso nome ci si potrà iscrivere di nuovo: per allontanare qualcuno, disattiva l'account."
+  },
+  "tabs": {
+    "label": "Sezioni di amministrazione",
+    "spots": "Luoghi",
+    "reports": "Segnalazioni",
+    "members": "Membri",
+    "discogs": "Discogs",
+    "top": "Top membri"
+  },
+  "stats": {
+    "total": "Totale",
+    "pending": "In attesa",
+    "approved": "Approvati o risolti",
+    "rejected": "Rifiutati o scartati",
+    "description": "Luoghi proposti, segnalazioni di luoghi e segnalazioni di collezioni insieme."
+  },
+  "requests": {
+    "pending": "In attesa ({{count}})",
+    "all": "Tutte ({{count}})",
+    "shown": "Richieste mostrate",
+    "none": "Ancora nessuna richiesta"
+  },
+  "reportKinds": {
+    "places": "Luoghi ({{count}})",
+    "collections": "Collezioni ({{count}})",
+    "shown": "Tipo di segnalazione"
+  },
+  "memberViews": {
+    "accounts": "Account",
+    "blocks": "Blocchi",
+    "shown": "Dati dei membri mostrati"
+  },
+  "top": {
+    "description": "I membri più attivi, esclusi gli admin.",
+    "logins": "Accessi",
+    "albums": "Album aggiunti",
+    "artists": "Artisti aggiunti",
+    "spots": "Luoghi proposti",
+    "total": "Totale: {{total}}",
+    "empty": "Ancora nessuno.",
+    "loading": "Caricamento dei top membri",
+    "loadError": "Impossibile caricare i top membri.",
+    "place": "Posizione {{rank}}: {{name}}, {{score}}",
+    "loginsHint": "Accessi tramite il modulo: una visita con la sessione ancora aperta non conta."
   }
 }
