@@ -45,7 +45,9 @@
     "progressPercent": "Mise à jour en cours ({{percent}} %). Tu peux continuer à utiliser l'app.",
     "ready": "Mise à jour téléchargée. Redémarre pour terminer.",
     "restart": "Redémarrer",
-    "installing": "Installation de la mise à jour, l'app va redémarrer."
+    "installing": "Installation de la mise à jour, l'app va redémarrer.",
+    "blocked": "La mise à jour n'avance pas. Tu peux la terminer sur Google Play.",
+    "openStore": "Ouvrir Google Play"
   },
   "errorBoundary": {
     "title": "Un problème est survenu",

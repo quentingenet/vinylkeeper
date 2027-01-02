@@ -33,6 +33,7 @@ const update = vi.hoisted(() => ({
   getAppUpdateInfo: vi.fn(),
   startFlexibleUpdate: vi.fn(),
   completeFlexibleUpdate: vi.fn(),
+  openAppStore: vi.fn(),
 }));
 vi.mock("@capawesome/capacitor-app-update", () => ({
   AppUpdateAvailability: {
@@ -53,6 +54,7 @@ vi.mock("@capawesome/capacitor-app-update", () => ({
     getAppUpdateInfo: update.getAppUpdateInfo,
     startFlexibleUpdate: update.startFlexibleUpdate,
     completeFlexibleUpdate: update.completeFlexibleUpdate,
+    openAppStore: update.openAppStore,
     addListener: vi.fn(
       (
         _event: string,
@@ -80,8 +82,12 @@ describe("NativeUpdatePrompt", () => {
     update.getAppUpdateInfo.mockReset().mockResolvedValue(available);
     update.startFlexibleUpdate.mockReset().mockResolvedValue({ code: 0 });
     update.completeFlexibleUpdate.mockReset().mockResolvedValue(undefined);
+    update.openAppStore.mockReset().mockResolvedValue(undefined);
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("does nothing in a browser", () => {
     native.value = false;
@@ -205,5 +211,53 @@ describe("NativeUpdatePrompt", () => {
     render(<NativeUpdatePrompt />);
 
     expect(await screen.findByRole("button", { name: "Restart" })).toBeTruthy();
+  });
+
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it("offers Google Play when the download gives no news, then the restart if it ends after all", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<NativeUpdatePrompt />);
+    await user.click(await screen.findByRole("button", { name: "Update" }));
+
+    // Progress is news: the wait starts again
+    await wait(20_000);
+    act(() => update.stateListener?.({ installStatus: 2, bytesDownloaded: 10, totalBytesToDownload: 100 }));
+    await wait(20_000);
+    expect(screen.getByText(/Update in progress/)).toBeTruthy();
+
+    await wait(11_000);
+    expect(screen.queryByText(/Update in progress/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open Google Play" }));
+    expect(update.openAppStore).toHaveBeenCalled();
+
+    update.getAppUpdateInfo.mockResolvedValue({ updateAvailability: 3, installStatus: 11 });
+    await wait(4_000);
+    expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy();
+  });
+
+  it("offers Google Play when the restart never comes, and closes on Later", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    update.getAppUpdateInfo.mockResolvedValue({ updateAvailability: 2, installStatus: 11 });
+    update.completeFlexibleUpdate.mockReturnValue(new Promise(() => {}));
+    render(<NativeUpdatePrompt />);
+    await user.click(await screen.findByRole("button", { name: "Restart" }));
+
+    await wait(31_000);
+    expect(screen.getByRole("button", { name: "Open Google Play" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Later" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Open Google Play" })).toBeNull());
+  });
+
+  it("offers Google Play at once when the download fails", async () => {
+    const user = userEvent.setup();
+    render(<NativeUpdatePrompt />);
+    await user.click(await screen.findByRole("button", { name: "Update" }));
+
+    act(() => update.stateListener?.({ installStatus: 5 }));
+
+    expect(await screen.findByRole("button", { name: "Open Google Play" })).toBeTruthy();
   });
 });

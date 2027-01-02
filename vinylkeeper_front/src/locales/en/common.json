@@ -45,7 +45,9 @@
     "progressPercent": "Update in progress ({{percent}}%). You can keep using the app.",
     "ready": "Update downloaded. Restart to finish.",
     "restart": "Restart",
-    "installing": "Installing the update, the app will restart."
+    "installing": "Installing the update, the app will restart.",
+    "blocked": "The update is not moving forward. You can finish it on Google Play.",
+    "openStore": "Open Google Play"
   },
   "errorBoundary": {
     "title": "Something went wrong",

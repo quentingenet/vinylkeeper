@@ -45,7 +45,9 @@
     "progressPercent": "Update läuft ({{percent}} %). Du kannst die App weiter benutzen.",
     "ready": "Update heruntergeladen. Starte neu, um es abzuschließen.",
     "restart": "Neu starten",
-    "installing": "Das Update wird installiert, die App startet neu."
+    "installing": "Das Update wird installiert, die App startet neu.",
+    "blocked": "Das Update kommt nicht voran. Du kannst es in Google Play abschließen.",
+    "openStore": "Google Play öffnen"
   },
   "errorBoundary": {
     "title": "Etwas ist schiefgelaufen",

@@ -17,11 +17,17 @@ type Step = "idle" | "available" | "downloading" | "ready" | "installing";
 // an app restarted mid-download
 const PROGRESS_POLL_MS = 4000;
 
+// Without news of the update for that long, a way out is offered. The polling goes on: a slow download still ends
+// with the restart.
+const STALL_MS = 30_000;
+
 const IN_PROGRESS_STATUSES = [
   FlexibleUpdateInstallStatus.PENDING,
   FlexibleUpdateInstallStatus.DOWNLOADING,
   FlexibleUpdateInstallStatus.INSTALLING,
 ];
+
+const FAILED_STATUSES = [FlexibleUpdateInstallStatus.FAILED, FlexibleUpdateInstallStatus.CANCELED];
 
 function UpdateMessage({ text }: { text: string }) {
   return (
@@ -35,12 +41,16 @@ function UpdateMessage({ text }: { text: string }) {
 /**
  * In the Android app, offers the update published on Google Play: a flexible update, which downloads in the
  * background while the app stays usable, then asks to restart. Asked once per launch (closing the message is
- * "later"). Renders nothing in a browser or on iOS, and nothing for an app that was not installed from the Play Store.
+ * "later"). An update that fails or stops moving can be finished on Google Play. Renders nothing in a browser or on iOS, and nothing for an app that was not installed from the Play Store.
  */
 export default function NativeUpdatePrompt() {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>("idle");
   const [progress, setProgress] = useState<number | null>(null);
+  // The update failed or gave no news: Google Play is offered instead of an endless spinner
+  const [blocked, setBlocked] = useState(false);
+  // Changes once the Google Play dialog is accepted: the time spent in it does not count as a stall
+  const [accepted, setAccepted] = useState(0);
   // "Later" lasts until the app is started again
   const dismissed = useRef(false);
   // Set once the update is accepted: Google Play can still report "update available" for a few seconds after its
@@ -53,13 +63,17 @@ export default function NativeUpdatePrompt() {
       const status = info.installStatus;
       if (status === FlexibleUpdateInstallStatus.DOWNLOADED) {
         started.current = true;
+        setBlocked(false);
         setStep("ready");
       } else if (
         (status !== undefined && IN_PROGRESS_STATUSES.includes(status)) ||
         info.updateAvailability === AppUpdateAvailability.UPDATE_IN_PROGRESS
       ) {
+        if (dismissed.current) return;
         started.current = true;
         setStep((current) => (current === "installing" ? current : "downloading"));
+      } else if (started.current && status !== undefined && FAILED_STATUSES.includes(status)) {
+        setBlocked(true);
       } else if (started.current) {
         // Accepted but not reported yet: keep showing the progress
       } else if (
@@ -91,12 +105,15 @@ export default function NativeUpdatePrompt() {
       ({ installStatus, bytesDownloaded, totalBytesToDownload }) => {
         if (!active) return;
         if (installStatus === FlexibleUpdateInstallStatus.DOWNLOADED) {
+          setBlocked(false);
           setStep("ready");
-        } else if (
-          installStatus === FlexibleUpdateInstallStatus.FAILED ||
-          installStatus === FlexibleUpdateInstallStatus.CANCELED
-        ) {
+        } else if (installStatus === FlexibleUpdateInstallStatus.FAILED) {
+          setBlocked(true);
+        } else if (installStatus === FlexibleUpdateInstallStatus.CANCELED) {
+          // Stopped by the user from the notification: same as "later"
           started.current = false;
+          dismissed.current = true;
+          setBlocked(false);
           setStep("idle");
         } else if (installStatus === FlexibleUpdateInstallStatus.DOWNLOADING) {
           setStep("downloading");
@@ -120,22 +137,32 @@ export default function NativeUpdatePrompt() {
     return () => clearInterval(timer);
   }, [step, check]);
 
+  // Any change of step or progress is news, and starts the wait again
+  useEffect(() => {
+    if (step !== "downloading" && step !== "installing") return;
+    setBlocked(false);
+    const timer = setTimeout(() => setBlocked(true), STALL_MS);
+    return () => clearTimeout(timer);
+  }, [step, progress, accepted]);
+
   const startUpdate = async () => {
     started.current = true;
     setProgress(null);
     setStep("downloading");
     try {
       const result = await AppUpdate.startFlexibleUpdate();
-      if (result.code !== AppUpdateResultCode.OK) {
+      if (result.code === AppUpdateResultCode.OK) {
+        setAccepted((count) => count + 1);
+      } else if (result.code === AppUpdateResultCode.CANCELED) {
         // Closed or refused in the Google Play dialog: same as "later"
-        started.current = false;
-        dismissed.current = true;
-        setStep("idle");
+        later();
+      } else {
+        logger.error("Flexible update refused, code", result.code);
+        setBlocked(true);
       }
     } catch (error) {
       logger.error("Flexible update failed:", error);
-      started.current = false;
-      setStep("idle");
+      setBlocked(true);
     }
   };
 
@@ -150,8 +177,18 @@ export default function NativeUpdatePrompt() {
   };
 
   const later = () => {
+    started.current = false;
     dismissed.current = true;
+    setBlocked(false);
     setStep("idle");
+  };
+
+  const openGooglePlay = async () => {
+    try {
+      await AppUpdate.openAppStore();
+    } catch (error) {
+      logger.error("Google Play did not open:", error);
+    }
   };
 
   if (step === "available") {
@@ -176,8 +213,25 @@ export default function NativeUpdatePrompt() {
       />
     );
   }
+  if (blocked && (step === "downloading" || step === "installing")) {
+    return (
+      <Snackbar
+        open
+        message={t("update.blocked")}
+        action={
+          <>
+            <Button color="inherit" size="small" onClick={later}>
+              {t("update.later")}
+            </Button>
+            <Button color="primary" size="small" onClick={() => void openGooglePlay()}>
+              {t("update.openStore")}
+            </Button>
+          </>
+        }
+      />
+    );
+  }
   if (step === "downloading") {
-
     return (
       <Snackbar
         open

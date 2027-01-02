@@ -45,7 +45,9 @@
     "progressPercent": "Atualização em curso ({{percent}} %). Podes continuar a usar a app.",
     "ready": "Atualização transferida. Reinicia para terminar.",
     "restart": "Reiniciar",
-    "installing": "A instalar a atualização, a app vai reiniciar."
+    "installing": "A instalar a atualização, a app vai reiniciar.",
+    "blocked": "A atualização não avança. Podes terminá-la no Google Play.",
+    "openStore": "Abrir o Google Play"
   },
   "errorBoundary": {
     "title": "Algo correu mal",
