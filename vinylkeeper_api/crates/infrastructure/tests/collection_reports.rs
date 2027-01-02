@@ -69,13 +69,17 @@ async fn database() -> PgPool {
     pool
 }
 
-/// Collections and their reports go with the accounts (ON DELETE CASCADE)
+/// Collections and their reports go with the accounts (ON DELETE CASCADE). One account at a time,
+/// the owner first: deleted in one statement, a report can lose its author or its admin (SET NULL)
+/// after its collection is gone, which the foreign key refuses, depending on the order of the rows.
 async fn clean(pool: &PgPool) {
-    sqlx::query("DELETE FROM users WHERE username = ANY($1)")
-        .bind([OWNER, MEMBER, ADMIN])
-        .execute(pool)
-        .await
-        .unwrap();
+    for username in [OWNER, MEMBER, ADMIN] {
+        sqlx::query("DELETE FROM users WHERE username = $1")
+            .bind(username)
+            .execute(pool)
+            .await
+            .unwrap();
+    }
 }
 
 async fn new_member(pool: &PgPool, username: &str) -> Member {
